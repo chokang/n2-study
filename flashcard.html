@@ -310,10 +310,10 @@ dialog::backdrop{background:rgba(5,15,60,.7)}
           </div>
           <div class="wmsg" id="wmsg"></div>
           <div class="wbtns">
-            <button class="btn ghost sm" id="btnHint">ใบ้ขีดถัดไป</button>
             <button class="btn ghost sm" id="btnUndo">ย้อนขีด</button>
             <button class="btn ghost sm" id="btnClear">ล้าง</button>
             <button class="btn sm" id="btnReveal">ดูเฉลย</button>
+            <button class="btn ok sm" id="btnNextChar" hidden>คันจิถัดไป ▶</button>
           </div>
         </div>
         <div class="actions2">
@@ -643,29 +643,35 @@ function renderStudy(){
 /* ---------- Writing (stroke by stroke) ---------- */
 const isKanji=c=>/[\u4E00-\u9FFF]/.test(c);
 const STROKES=window.KANJI_STROKES||{};
-const W={chars:[],i:0,done:0,hint:false,free:false,ink:[],pts:null};
+const W={chars:[],i:0,done:0,free:false,ink:[],pts:null};
 const cv=$('draw');
+/* เขียนเฉพาะคันจิ: คำที่ไม่มีคันจิจะไม่มีช่องเขียน */
 function writerStart(v){
-  const on=!!v&&S.settings.dir==='th2jp';
-  document.body.classList.toggle('writing',on);
-  $('writer').hidden=!on; if(!on) return;
-  const all=Array.from(v.word), hasKanji=all.some(isKanji);
-  W.chars=all.map(c=>({c,need:hasKanji?isKanji(c):/[^\s~〜～・()（）]/.test(c),ok:false}));
-  W.i=W.chars.findIndex(x=>x.need); startChar();
+  const all=v?Array.from(v.word):[];
+  const on=!!v&&S.settings.dir==='th2jp'&&all.some(isKanji);
+  $('writer').hidden=!on; document.body.classList.toggle('writing',on);
+  W.chars=[]; if(!on) return;
+  W.chars=all.map(c=>({c,need:isKanji(c),ok:false,ink:[]}));
+  openChar(W.chars.findIndex(x=>x.need));
 }
-function startChar(){
-  const x=W.chars[W.i];
-  W.done=0; W.hint=false; W.ink=[]; W.pts=null; W.free=!!x&&!STROKES[x.c];
-  $('wmsg').textContent=!x?'เขียนครบแล้ว':W.free?'ตัวนี้ไม่มีข้อมูลลำดับขีด เขียนเองแล้วกด "เขียนเสร็จ"':'เขียนทีละขีดตามลำดับ';
-  $('btnReveal').textContent=W.free?'เขียนเสร็จ':'ดูเฉลย';
+/* เปิดคันจิตัวที่ i: ถ้าผ่าน/เฉลยแล้ว แสดงค้างไว้ให้ดู */
+function openChar(i){
+  W.i=i; W.pts=null;
+  const x=W.chars[i], d=STROKES[x.c];
+  W.free=!d; W.done=x.ok&&d?d.length:0; W.ink=x.ok&&!d?x.ink:[];
   renderWriter();
 }
 function renderWriter(){
-  $('slots').innerHTML=W.chars.map((x,i)=>'<div class="slot'+(i===W.i?' cur':'')+'">'+(!x.need||x.ok?esc(x.c):'？')+'</div>').join('');
-  const x=W.chars[W.i], d=x&&STROKES[x.c]||[];
-  const path=(p,col)=>'<path d="'+p+'" fill="none" stroke="'+col+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>';
-  $('guide').innerHTML='<path d="M54.5 0V109M0 54.5H109" stroke="#cfe6ff" stroke-dasharray="4 4"/>'+
-    d.slice(0,W.done).map(p=>path(p,'#0a1a4f')).join('')+(W.hint&&d[W.done]?path(d[W.done],'#5ad1ff'):'');
+  const x=W.chars[W.i]; if(!x) return;
+  const d=STROKES[x.c]||[];
+  $('slots').innerHTML=W.chars.map((c,i)=>'<div class="slot'+(i===W.i?' cur':'')+'" data-i="'+i+'">'+(!c.need||c.ok?esc(c.c):'？')+'</div>').join('');
+  const path=p=>'<path d="'+p+'" fill="none" stroke="#0a1a4f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>';
+  $('guide').innerHTML='<path d="M54.5 0V109M0 54.5H109" stroke="#cfe6ff" stroke-dasharray="4 4"/>'+d.slice(0,W.done).map(path).join('');
+  const rest=W.chars.some(c=>c.need&&!c.ok);
+  $('btnNextChar').hidden=!(x.ok&&rest);
+  $('btnReveal').textContent=W.free&&!x.ok?'เขียนเสร็จ':'ดูเฉลย';
+  $('btnReveal').hidden=!rest;
+  $('wmsg').textContent=!rest?'ครบแล้ว':x.ok?'ตัวนี้เสร็จแล้ว กด "คันจิถัดไป"':W.free?'ไม่มีข้อมูลลำดับขีด เขียนเองแล้วกด "เขียนเสร็จ"':'เขียนทีละขีดตามลำดับ';
   paint();
 }
 function paint(){
@@ -676,7 +682,6 @@ function paint(){
   c.lineWidth=4.5; c.lineCap=c.lineJoin='round'; c.strokeStyle='#2f6bff';
   W.ink.concat(W.pts?[W.pts]:[]).forEach(pts=>{ c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)); c.stroke(); });
 }
-/* เกณฑ์ตรวจขีดแบบเดียวกับแอป Kanji Writing */
 function scorePath(pts,d){
   if(pts.length<4) return false;
   const p=document.createElementNS('http://www.w3.org/2000/svg','path');
@@ -689,15 +694,13 @@ function scorePath(pts,d){
   return dist(pts[0],samples[0])<24&&dist(pts[pts.length-1],samples[48])<27&&avg<18&&drawn>Math.max(7,len*.3);
 }
 function xy(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*109,y:(e.clientY-r.top)/r.height*109}; }
+function showAnswer(){ if(!card.classList.contains('flipped')) flip(); }
 function charDone(){
-  W.chars[W.i].ok=true; sfx('ok');
-  const next=W.chars.findIndex(x=>x.need&&!x.ok);
-  if(next<0){ W.i=-1; startChar(); if(!card.classList.contains('flipped')) flip(); return; }
-  const t=Q.token; renderWriter();
-  W.busy=true; setTimeout(()=>{ W.busy=false; if(t===Q.token){ W.i=next; startChar(); } },500);
+  const x=W.chars[W.i]; x.ok=true; x.ink=W.ink; sfx('ok'); renderWriter();
+  if(W.chars.every(c=>!c.need||c.ok)) showAnswer();
 }
 cv.addEventListener('pointerdown',e=>{
-  const x=W.chars[W.i]; if(!x||x.ok||W.busy) return;
+  const x=W.chars[W.i]; if(!x||x.ok) return;
   e.preventDefault(); W.pts=[xy(e)]; try{cv.setPointerCapture(e.pointerId);}catch(_){}
 });
 cv.addEventListener('pointermove',e=>{ if(!W.pts) return; e.preventDefault(); W.pts.push(xy(e)); paint(); });
@@ -706,16 +709,22 @@ function endStroke(){
   if(W.free){ W.ink.push(pts); paint(); return; }
   const d=STROKES[W.chars[W.i].c];
   if(scorePath(pts,d[W.done])){
-    W.done++; W.hint=false; $('wmsg').textContent='ถูก '+W.done+' / '+d.length+' ขีด'; renderWriter();
-    if(W.done===d.length) charDone();
+    W.done++; renderWriter();
+    if(W.done===d.length) charDone(); else $('wmsg').textContent='ถูก '+W.done+' / '+d.length+' ขีด';
   }else{ $('wmsg').textContent='ยังไม่ตรง ลองขีดใหม่'; sfx('ng'); paint(); }
 }
 cv.addEventListener('pointerup',endStroke);
 cv.addEventListener('pointercancel',()=>{ W.pts=null; paint(); });
-$('btnHint').onclick=()=>{ if(W.free) return; W.hint=true; renderWriter(); };
-$('btnUndo').onclick=()=>{ if(W.busy||!W.chars[W.i]) return; if(W.free) W.ink.pop(); else W.done=Math.max(0,W.done-1); renderWriter(); };
-$('btnClear').onclick=()=>{ if(W.busy) return; if(!W.chars[W.i]){ writerStart(cur()); return; } W.done=0; W.ink=[]; renderWriter(); };
-$('btnReveal').onclick=()=>{ if(W.free&&W.chars[W.i]&&!W.busy){ charDone(); return; } if(!card.classList.contains('flipped')) flip(); };
+$('btnUndo').onclick=()=>{ const x=W.chars[W.i]; if(!x||x.ok) return; if(W.free) W.ink.pop(); else W.done=Math.max(0,W.done-1); renderWriter(); };
+$('btnClear').onclick=()=>{ const x=W.chars[W.i]; if(!x) return; x.ok=false; x.ink=[]; openChar(W.i); };
+$('btnReveal').onclick=()=>{
+  const x=W.chars[W.i]; if(!x) return;
+  if(W.free&&!x.ok){ charDone(); return; }
+  /* เฉลยทุกตัว แล้วแสดงลายเส้นค้างไว้ (แตะช่องด้านบนเพื่อดูตัวอื่น) */
+  W.chars.forEach(c=>c.ok=true); openChar(W.i); showAnswer();
+};
+$('btnNextChar').onclick=()=>openChar(W.chars.findIndex(c=>c.need&&!c.ok));
+$('slots').onclick=e=>{ const el=e.target.closest('[data-i]'); if(el&&W.chars[+el.dataset.i].need) openChar(+el.dataset.i); };
 window.addEventListener('resize',paint);
 
 function go(n){ if(n<0||n>Q.ids.length||Q.busy) return; Q.i=n; renderStudy(); }
