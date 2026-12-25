@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nihongo Flashcard - 8bit</title>
+<style>
+:root{
+  --bg:#0a1a4f; --bg2:#0f2a78; --panel:#e6f3ff; --panel2:#cfe6ff; --ink:#0a1a4f; --muted:#4a5f9a;
+  --pri:#2f6bff; --pri-d:#1a43b8; --acc:#5ad1ff; --ok:#16a864; --ng:#e8465a; --line:#0a1a4f;
+  --vs:1; --flip:.65s;
+  --ui:"Noto Sans Thai","Sarabun","Leelawadee UI",Tahoma,system-ui,sans-serif;
+  --jp:"Noto Sans JP","Hiragino Sans","Yu Gothic","Meiryo","Noto Sans CJK JP",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:"Noto Sans Thai","Sarabun","Tahoma",system-ui,sans-serif;
+  color:var(--ink);line-height:1.5;min-height:100vh;
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(rgba(90,209,255,.07) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(90,209,255,.07) 1px,transparent 1px);
+  background-size:16px 16px;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+/* ฟุริงานะ: หน้าคำถาม / หน้าเฉลย(+รายการคำ) ตั้งค่าแยกกัน */
+body.hide-fur-q .face.front rt{display:none}
+body.hide-fur-a .face.back rt,
+body.hide-fur-a .vitem rt{display:none}
+body.noread .reading{display:none}
+rt{font-size:.5em;color:var(--pri-d);font-weight:500}
+.px{font-family:var(--ui);font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.jpf{font-family:var(--jp)}
+
+/* ---------- Pixel buttons ---------- */
+.btn{
+  font-family:var(--ui);font-weight:800;
+  border:4px solid var(--line);background:var(--pri);color:#fff;padding:8px 14px;border-radius:0;
+  box-shadow:4px 4px 0 var(--line);transition:none;position:relative;
+}
+.btn:hover{background:#4b82ff}
+.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--line)}
+.btn.ghost{background:#fff;color:var(--pri-d)}
+.btn.ghost:hover{background:var(--panel2)}
+.btn.on{background:var(--acc);color:var(--ink)}
+.btn.ok{background:var(--ok)}
+.btn.ng{background:var(--ng)}
+.btn.sm{padding:4px 9px;font-size:.82rem;border-width:3px;box-shadow:3px 3px 0 var(--line)}
+.btn.sm:active{transform:translate(3px,3px)}
+.btn.big{padding:12px 16px;font-size:1.05rem}
+.btn:disabled{opacity:.45}
+
+/* ---------- Panels ---------- */
+.panel,.stat,.vitem,.empty,.done,.login-card{
+  background:var(--panel);border:4px solid var(--line);box-shadow:6px 6px 0 var(--line);border-radius:0;
+}
+.panel{padding:16px;margin-bottom:18px}
+.panel h3{margin:0 0 10px;font-family:var(--ui);text-transform:uppercase;color:var(--pri-d);font-size:1rem}
+
+/* ---------- Boot / Login ---------- */
+#boot{min-height:100vh;display:grid;place-items:center;color:#fff;font-family:var(--ui);font-weight:800;letter-spacing:.12em}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{width:100%;max-width:420px;padding:26px;text-align:center}
+.login-card h1{margin:0 0 6px;font-family:var(--ui);font-size:1.5rem;color:var(--pri-d);text-transform:uppercase;letter-spacing:.05em}
+.login-card .sub{margin:0 0 16px;color:var(--muted);font-size:.92rem}
+.login-card .btn{width:100%;margin-top:10px}
+.google-g{display:inline-grid;place-items:center;width:22px;height:22px;background:#fff;color:#4285f4;font-weight:900;margin-right:8px;border:2px solid var(--line)}
+.note{font-size:.78rem;color:var(--muted);margin-top:16px}
+.logo{display:inline-grid;grid-template-columns:repeat(5,14px);gap:0;margin-bottom:12px}
+.logo i{width:14px;height:14px;background:var(--pri)}
+.logo i.o{background:transparent}.logo i.w{background:#fff}.logo i.a{background:var(--acc)}
+
+/* ---------- Header ---------- */
+header.top{position:sticky;top:0;z-index:10;background:var(--bg2);border-bottom:4px solid var(--acc)}
+.top-in{max-width:980px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-family:var(--ui);font-weight:900;color:#fff;font-size:1.1rem;text-transform:uppercase;letter-spacing:.06em}
+.brand b{color:var(--acc)}
+.spacer{flex:1}
+.user{display:flex;align-items:center;gap:8px;font-size:.9rem;color:#cfe6ff}
+.sync{font-family:var(--ui);font-size:.72rem;color:var(--acc)}
+.avatar{width:30px;height:30px;background:var(--acc);color:var(--ink);display:grid;place-items:center;font-family:var(--ui);font-weight:900;border:3px solid var(--line);overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+nav.tabs{max-width:980px;margin:0 auto;padding:0 16px 10px;display:flex;gap:8px;overflow-x:auto}
+nav.tabs button{
+  font-family:var(--ui);font-weight:800;border:3px solid var(--line);background:#fff;color:var(--pri-d);
+  padding:5px 12px;white-space:nowrap;border-radius:0;box-shadow:3px 3px 0 var(--line)
+}
+nav.tabs button.active{background:var(--acc);color:var(--ink)}
+main{max-width:860px;margin:0 auto;padding:22px 16px 70px}
+
+/* ---------- Study ---------- */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar select{padding:6px 8px;border:3px solid var(--line);border-radius:0;background:#fff;font-weight:600}
+.sizectl{display:inline-flex;align-items:center;gap:6px;background:#fff;border:3px solid var(--line);padding:2px 6px;box-shadow:3px 3px 0 var(--line)}
+.sizectl span{font-family:var(--ui);font-weight:800;min-width:46px;text-align:center;font-size:.85rem}
+.sizectl .btn{box-shadow:none;border-width:2px;padding:0 9px}
+.sizectl .btn:active{transform:none}
+
+.hud{background:var(--bg2);border:4px solid var(--acc);padding:10px 12px;margin-bottom:16px;color:#fff}
+.bar{height:16px;background:#071440;border:3px solid var(--line);
+  background-image:repeating-linear-gradient(90deg,transparent 0 10px,rgba(0,0,0,.35) 10px 12px)}
+.bar>i{display:block;height:100%;background:var(--acc);width:0}
+.hudrow{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-family:var(--ui);font-weight:800;font-size:.85rem;gap:8px;flex-wrap:wrap}
+#msg{color:#ffe14d;min-height:1.2em}
+.level{display:inline-flex;gap:3px;align-items:center}
+.level i{width:12px;height:12px;background:#071440;border:2px solid var(--acc)}
+.level i.on{background:#ffe14d;border-color:#ffe14d}
+
+.scene{perspective:1400px;will-change:transform}
+.card{
+  display:grid;transform-style:preserve-3d;cursor:pointer;min-height:300px;
+  transition:transform var(--flip) cubic-bezier(.45,.05,.2,1);
+  will-change:transform;
+}
+.card.flipped{transform:rotateY(180deg)}
+.face{
+  grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:var(--panel);border:4px solid var(--line);box-shadow:8px 8px 0 var(--line);border-radius:0;
+  padding:24px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;
+  transition:border-color .2s;
+}
+.face.back{transform:rotateY(180deg);background:#fff}
+.card.flash-ok .face{border-color:var(--ok)}
+.card.flash-ng .face{border-color:var(--ng)}
+@media (prefers-reduced-motion:reduce){
+  :root{--flip:.01s}
+}
+.big{font-family:var(--jp);font-weight:700;line-height:2;font-size:calc(3rem*var(--vs))}
+.big.sm{font-size:calc(2rem*var(--vs))}
+.big.th{font-family:inherit;font-size:calc(2rem*var(--vs))}
+.mean{font-size:1.5rem;font-weight:700;color:var(--pri-d)}
+.hint{color:var(--muted);font-size:.85rem}
+.reading{font-family:var(--jp);color:var(--muted)}
+.ex{margin-top:6px;padding:12px 14px;background:var(--panel);border:3px dashed var(--pri);width:100%;max-width:560px}
+.ex>div+div{margin-top:.9em}
+.ex .jp{font-family:var(--jp);font-size:calc(1.3rem*var(--vs));line-height:2.1;color:var(--ink)}
+.ex .reading{font-size:calc(1rem*var(--vs))}
+.ex .th{color:var(--ink);font-size:1rem}
+.wordread{font-size:calc(1.2rem*var(--vs))}
+
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.actions2{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:22px}
+.keys{text-align:center;margin-top:14px;color:#9fc3ff;font-size:.8rem}
+.empty,.done{text-align:center;padding:34px 20px}
+.empty h3,.done h3{margin:0 0 8px;font-family:var(--ui);color:var(--pri-d);text-transform:uppercase}
+
+/* ---------- List ---------- */
+.search{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.search input{flex:1;min-width:180px;padding:9px 12px;border:4px solid var(--line);border-radius:0;background:#fff}
+.lcount{color:#cfe6ff;font-family:var(--ui);font-weight:700;font-size:.85rem;margin-bottom:12px}
+.vlist{display:grid;gap:16px}
+.vitem{padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start}
+.vitem .w{font-family:var(--jp);font-size:calc(1.6rem*var(--vs));font-weight:700;line-height:2}
+.vitem .m{color:var(--pri-d);font-weight:700}
+.vitem .ex{margin-top:8px;background:#fff}
+.vitem .btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-block;font-family:var(--ui);font-size:.72rem;background:var(--acc);color:var(--ink);padding:1px 7px;margin-left:8px;border:2px solid var(--line);vertical-align:middle}
+
+/* ---------- History / Settings ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:20px}
+.stat{padding:12px;text-align:center}
+.stat b{display:block;font-family:var(--ui);font-size:1.7rem;color:var(--pri-d)}
+.stat span{font-size:.82rem;color:var(--muted)}
+.bars{display:flex;gap:8px;align-items:flex-end;height:120px}
+.bars div{flex:1;text-align:center;font-size:.72rem;color:var(--muted);display:flex;flex-direction:column;justify-content:flex-end;height:100%;font-family:var(--ui)}
+.bars i{display:block;background:var(--pri);border:3px solid var(--line);min-height:3px}
+.hlist{max-height:340px;overflow:auto}
+.hrow{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:2px dotted var(--pri);font-size:.92rem}
+.hrow .t{color:var(--muted);font-size:.78rem;min-width:110px;font-family:var(--ui)}
+.hrow b{font-family:var(--jp)}
+.tag-ok{color:var(--ok);font-weight:800}.tag-ng{color:var(--ng);font-weight:800}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;flex-wrap:wrap;border-bottom:2px dotted var(--panel2)}
+.row:last-child{border-bottom:0}
+.row select{padding:5px 8px;border:3px solid var(--line);border-radius:0;background:#fff;min-width:150px}
+.row input[type=range]{min-width:170px;accent-color:var(--pri)}
+.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--pri)}
+.row small{display:block;color:var(--muted);font-size:.78rem}
+.sizeprev{font-family:var(--jp);font-weight:700;font-size:calc(1.8rem*var(--vs));line-height:2.1;text-align:center;background:#fff;border:3px dashed var(--pri);padding:4px;margin-top:6px}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+code{background:#fff;padding:1px 5px;border:2px solid var(--panel2);font-family:var(--jp)}
+
+/* ---------- Writing ---------- */
+body.writing .card{min-height:150px}
+body.writing .face{padding:14px}
+.writer{margin-top:18px;background:var(--panel);border:4px solid var(--line);box-shadow:6px 6px 0 var(--line);padding:12px;text-align:center}
+.slots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.slot{width:44px;height:44px;display:grid;place-items:center;background:#fff;border:3px solid var(--line);font:700 1.5rem var(--jp)}
+.slot.cur{background:#ffe14d}
+.pad{position:relative;width:min(100%,320px);aspect-ratio:1;margin:0 auto;background:#fff;border:4px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none}
+.pad svg,.pad canvas{position:absolute;inset:0;width:100%;height:100%}
+.pad svg{pointer-events:none}
+.pad canvas{touch-action:none;cursor:crosshair}
+.wmsg{min-height:1.5em;font-weight:700;margin:8px 0}
+.wbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+a.btn{text-decoration:none;display:inline-block}
+
+/* ---------- Dialog ---------- */
+dialog{border:4px solid var(--line);border-radius:0;padding:0;max-width:540px;width:calc(100% - 28px);box-shadow:8px 8px 0 var(--line);background:var(--panel)}
+dialog::backdrop{background:rgba(5,15,60,.7)}
+.dlg{padding:20px}
+.dlg h3{margin:0 0 10px;font-family:var(--ui);color:var(--pri-d);text-transform:uppercase}
+.dlg label{display:block;font-size:.85rem;font-weight:700;margin:10px 0 4px}
+.dlg input,.dlg textarea{width:100%;padding:9px 11px;border:3px solid var(--line);border-radius:0;background:#fff}
+.dlg textarea{min-height:64px;resize:vertical}
+.preview{margin-top:6px;padding:8px 12px;background:#fff;border:3px dashed var(--pri);font-family:var(--jp);font-size:1.2rem;line-height:2.1;min-height:40px}
+.dlg .btnrow{justify-content:flex-end;margin-top:18px}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#ffe14d;color:var(--ink);border:4px solid var(--line);
+  box-shadow:4px 4px 0 var(--line);padding:8px 16px;opacity:0;pointer-events:none;z-index:99;font-weight:700;max-width:90%
+}
+#toast.show{opacity:1}
+
+@media (max-width:640px){
+  .btn.big{font-family:var(--ui);line-height:1.5;font-weight:800;font-size:1rem}
+  .big{font-size:calc(2.3rem*var(--vs))}
+  .vitem{grid-template-columns:1fr}.vitem .btns{justify-content:flex-start}
+  .user .uname,.user .sync{display:none}
+  .actions{gap:10px}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= BOOT ================= -->
+<section id="boot">LOADING...</section>
+
+<!-- ================= LOGIN ================= -->
+<section id="login" hidden>
+  <div class="login-card">
+    <div class="logo" aria-hidden="true">
+      <i class="o"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="o"></i>
+      <i class="a"></i><i></i><i class="w"></i><i></i><i class="a"></i>
+      <i class="a"></i><i class="w"></i><i class="w"></i><i class="w"></i><i class="a"></i>
+      <i class="a"></i><i></i><i></i><i></i><i class="a"></i>
+      <i class="o"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="o"></i>
+    </div>
+    <h1>Nihongo<br>Flashcard</h1>
+    <p class="sub">แฟลชการ์ดคำศัพท์ญี่ปุ่น พร้อมฟุริงานะและเสียงอ่าน</p>
+    <button class="btn big" id="btnGoogle"><span class="google-g">G</span>LOGIN WITH GOOGLE</button>
+    <button class="btn ghost big" id="btnGuest">GUEST</button>
+    <div class="note">ล็อกอินด้วย Google เพื่อซิงก์คำศัพท์และประวัติข้ามอุปกรณ์ · โหมด Guest เก็บข้อมูลในเบราว์เซอร์เครื่องนี้เท่านั้น</div>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="top-in">
+      <div class="brand">■ Nihongo <b>Flashcard</b></div>
+      <div class="spacer"></div>
+      <div class="user">
+        <a class="btn ghost sm" href="index.html">N2 SRS</a>
+        <span class="sync" id="syncStatus"></span>
+        <button class="btn ghost sm" id="btnSync" hidden>☁ SYNC</button>
+        <div class="avatar" id="avatar">?</div><span class="uname" id="uname"></span>
+        <button class="btn ghost sm" id="btnLogout">LOGOUT</button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="study" class="active">▶ ฝึกท่อง</button>
+      <button data-tab="list">☰ คำศัพท์</button>
+      <button data-tab="history">▲ ประวัติ</button>
+      <button data-tab="settings">⚙ ตั้งค่า</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- STUDY -->
+    <section id="tab-study">
+      <div class="toolbar">
+        <select id="selFilter" title="ชุดที่จะฝึก">
+          <option value="all">ทั้งหมด</option>
+          <option value="learning">ที่ยังไม่แม่น</option>
+          <option value="mastered">ที่จำได้แล้ว</option>
+        </select>
+        <select id="selDir" title="ทิศทางการ์ด">
+          <option value="jp2th">โหมดคำศัพท์ (นึกคำอ่าน+ความหมาย)</option>
+          <option value="th2jp">โหมดความหมาย (นึกคำ+เขียน)</option>
+        </select>
+        <button class="btn ghost sm" id="btnShuffle">SHUFFLE</button>
+        <button class="btn ghost sm" id="btnRestart">RESTART</button>
+        <button class="btn sm" id="btnFur" title="เปิด/ปิดฟุริงานะหน้าคำถาม (F)">ふりがな</button>
+        <div class="sizectl" title="ขนาดคำศัพท์">
+          <button class="btn ghost sm" id="btnSmaller">A−</button>
+          <span id="sizeLabel">100%</span>
+          <button class="btn ghost sm" id="btnBigger">A+</button>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="bar"><i id="pbar"></i></div>
+        <div class="hudrow"><span id="pcount">0 / 0</span><span id="msg"></span><span id="plevel"></span></div>
+      </div>
+
+      <div id="cardWrap">
+        <div class="scene" id="scene"><div class="card" id="card">
+          <div class="face front" id="faceFront"></div>
+          <div class="face back" id="faceBack"></div>
+        </div></div>
+        <div class="writer" id="writer" hidden>
+          <div class="slots" id="slots"></div>
+          <div class="pad" id="pad">
+            <svg id="guide" viewBox="0 0 109 109"></svg>
+            <canvas id="draw" aria-label="พื้นที่เขียนคันจิ"></canvas>
+          </div>
+          <div class="wmsg" id="wmsg"></div>
+          <div class="wbtns">
+            <button class="btn ghost sm" id="btnHint">ใบ้ขีดถัดไป</button>
+            <button class="btn ghost sm" id="btnUndo">ย้อนขีด</button>
+            <button class="btn ghost sm" id="btnClear">ล้าง</button>
+            <button class="btn sm" id="btnReveal">ดูเฉลย</button>
+          </div>
+        </div>
+        <div class="actions2">
+          <button class="btn ghost sm" id="btnPrev">◀ PREV</button>
+          <button class="btn ghost sm" id="btnSayWord">🔊 คำ</button>
+          <button class="btn ghost sm" id="btnSayEx">🔊 ประโยค</button>
+          <button class="btn ghost sm" id="btnFlip">FLIP</button>
+          <button class="btn ghost sm" id="btnNext">NEXT ▶</button>
+        </div>
+        <div class="actions">
+          <button class="btn ng big" id="btnWrong">✖ จำไม่ได้ (1)</button>
+          <button class="btn ok big" id="btnRight">✔ จำได้ (2)</button>
+        </div>
+        <div class="keys">Space = พลิก · ← → = เปลี่ยนการ์ด · 1 / 2 = ตอบ · S = ฟังเสียง · F = ฟุริงานะหน้าคำถาม · + / − = ขนาด</div>
+      </div>
+
+      <div class="empty" id="studyEmpty" hidden>
+        <h3>No Cards</h3>
+        <p>ยังไม่มีการ์ดในชุดนี้ เพิ่มคำศัพท์ในแท็บ "คำศัพท์" หรือเปลี่ยนตัวกรองด้านบน</p>
+        <button class="btn" id="btnGoAdd">+ เพิ่มคำศัพท์</button>
+      </div>
+      <div class="done" id="studyDone" hidden>
+        <h3>★ Stage Clear ★</h3>
+        <p id="doneSummary"></p>
+        <button class="btn" id="btnAgain">ฝึกอีกรอบ</button>
+      </div>
+    </section>
+
+    <!-- LIST -->
+    <section id="tab-list" hidden>
+      <div class="search">
+        <input type="search" id="q" placeholder="ค้นหา คำ / คำอ่าน / ความหมาย / ประโยค">
+        <button class="btn" id="btnAdd">+ เพิ่มคำ</button>
+      </div>
+      <div class="lcount" id="lcount"></div>
+      <div class="vlist" id="vlist"></div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="tab-history" hidden>
+      <div class="stats" id="stats"></div>
+      <div class="panel"><h3>7 วันล่าสุด</h3><div class="bars" id="bars"></div></div>
+      <div class="panel">
+        <div class="row"><h3 style="margin:0">รายการล่าสุด</h3><button class="btn ghost sm" id="btnClearHist">ล้างประวัติ</button></div>
+        <div class="hlist" id="hlist"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" hidden>
+      <div class="panel">
+        <h3>การแสดงผล</h3>
+        <div class="row"><span>แสดงฟุริงานะ <b>หน้าคำถาม</b><small>ปุ่ม ふりがな ในหน้าฝึกท่องควบคุมค่านี้</small></span><input type="checkbox" id="setFur"></div>
+        <div class="row"><span>แสดงฟุริงานะ <b>หน้าเฉลย</b><small>รวมถึงหน้ารายการคำศัพท์</small></span><input type="checkbox" id="setFurA"></div>
+        <div class="row"><span>แสดงบรรทัดคำอ่านฮิระงะนะใต้ประโยค/คำ</span><input type="checkbox" id="setRead"></div>
+        <div class="row"><span>ขนาดคำศัพท์ <b id="sizeVal"></b></span><input type="range" id="setSize" min="70" max="220" step="10"></div>
+        <div class="sizeprev" id="sizePrev"><ruby>日本語<rt>にほんご</rt></ruby></div>
+      </div>
+      <div class="panel">
+        <h3>เสียง</h3>
+        <div class="row"><span>อ่านออกเสียงอัตโนมัติเมื่อขึ้นการ์ดใหม่</span><input type="checkbox" id="setAuto"></div>
+        <div class="row"><span>เสียงเอฟเฟกต์ 8-bit</span><input type="checkbox" id="setSfx"></div>
+        <div class="row"><span>ความเร็วเสียง <b id="rateVal"></b></span><input type="range" id="setRate" min="0.5" max="1.3" step="0.1"></div>
+        <div class="row"><span>เสียงที่ใช้ (ตั้งแยกตามเครื่อง)</span><select id="setVoice"></select></div>
+        <div class="row"><span id="voiceInfo" class="hint"></span><button class="btn ghost sm" id="btnTestVoice">🔊 ทดสอบเสียง</button></div>
+      </div>
+      <div class="panel">
+        <h3>สำรอง / นำเข้าข้อมูล (JSON)</h3>
+        <div class="btnrow">
+          <button class="btn" id="btnExport">⬇ ส่งออก JSON</button>
+          <button class="btn ghost" id="btnImportMerge">⬆ นำเข้า (รวม)</button>
+          <button class="btn ghost" id="btnImportReplace">⬆ นำเข้า (แทนที่)</button>
+          <input type="file" id="fileImport" accept=".json,application/json" hidden>
+        </div>
+        <p class="hint">รูปแบบประโยคตัวอย่าง: <code>学校[がっこう]へ行[い]きます。</code> ใส่คำอ่านในวงเล็บเหลี่ยมหลังคันจิ ระบบจะสร้างฟุริงานะและบรรทัดคำอ่านให้อัตโนมัติ</p>
+      </div>
+      <div class="panel">
+        <h3>ข้อมูล</h3>
+        <div class="btnrow">
+          <button class="btn ghost" id="btnSample">โหลดคำศัพท์ตัวอย่างเพิ่ม</button>
+          <button class="btn ng" id="btnReset">ลบข้อมูลทั้งหมดของบัญชีนี้</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= EDITOR ================= -->
+<dialog id="dlg">
+  <form method="dialog" class="dlg" id="form">
+    <h3 id="dlgTitle">เพิ่มคำศัพท์</h3>
+    <label>คำ (คันจิ/คะนะ) *</label>
+    <input id="fWord" required placeholder="例: 学校">
+    <label>คำอ่านฮิระงะนะ (ใช้ทำฟุริงานะและเสียงอ่าน)</label>
+    <input id="fReading" placeholder="例: がっこう">
+    <label>ความหมายภาษาไทย *</label>
+    <input id="fMeaning" required placeholder="เช่น โรงเรียน">
+    <label>ประโยคตัวอย่าง (ใส่คำอ่านแบบ 漢字[かんじ])</label>
+    <textarea id="fExample" placeholder="例: 毎日[まいにち]学校[がっこう]へ行[い]きます。"></textarea>
+    <div class="preview" id="fPreview"></div>
+    <div class="btnrow">
+      <button type="button" class="btn ghost" id="btnCancel">ยกเลิก</button>
+      <button type="submit" class="btn ok" id="btnSave">บันทึก</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast"></div>
+
+<!-- ================= FIREBASE SDK (compat, ใช้ผ่าน CDN ได้เลย ไม่ต้องมี bundler) ================= -->
+<script src="firebase-config.js"></script>
+<script src="kanji-strokes.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<!-- ================= APP LOGIC ================= -->
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- ruby: 漢字[かんじ] ---------- */
+const RUBY_RE=/([\u4E00-\u9FFF\u3005\u3006\u30F5\u30F6]+)\[([^\]]+)\]/g;
+const HAS_KANJI=/[\u4E00-\u9FFF\u3005\u3006]/;
+const rubyHTML=t=>esc(t).replace(RUBY_RE,'<ruby>$1<rt>$2</rt></ruby>');
+const plainReading=t=>String(t||'').replace(RUBY_RE,'$2');
+const wordHTML=v=>(HAS_KANJI.test(v.word)&&v.reading)?'<ruby>'+esc(v.word)+'<rt>'+esc(v.reading)+'</rt></ruby>':esc(v.word);
+const readingLine=v=>(v.reading&&v.reading!==v.word)?'<div class="reading wordread">'+esc(v.reading)+'</div>':'';
+const exampleHTML=v=>v.example?'<div class="ex"><div class="jp">'+rubyHTML(v.example)+'</div><div class="reading">'+esc(plainReading(v.example))+'</div>'+(v.exth?'<div class="th">'+esc(v.exth)+'</div>':'')+'</div>':'';
+
+/* ---------- ตัวอย่างคำศัพท์ ---------- */
+const SAMPLES=[
+['学校','がっこう','โรงเรียน','毎日[まいにち]学校[がっこう]へ行[い]きます。'],
+['先生','せんせい','ครู','先生[せんせい]は優[やさ]しいです。'],
+['水','みず','น้ำ','水[みず]を飲[の]みます。'],
+['食べ物','たべもの','อาหาร','好[す]きな食[た]べ物[もの]は何[なん]ですか。'],
+['電車','でんしゃ','รถไฟ','電車[でんしゃ]で会社[かいしゃ]へ行[い]きます。'],
+['友達','ともだち','เพื่อน','友達[ともだち]と映画[えいが]を見[み]ます。'],
+['本','ほん','หนังสือ','本[ほん]を読[よ]みます。'],
+['天気','てんき','อากาศ','今日[きょう]はいい天気[てんき]ですね。'],
+['時間','じかん','เวลา','時間[じかん]がありません。'],
+['勉強','べんきょう','เรียน / ศึกษา','毎日[まいにち]日本語[にほんご]を勉強[べんきょう]します。'],
+['仕事','しごと','งาน','仕事[しごと]は九時[くじ]から始[はじ]まります。'],
+['家','いえ','บ้าน','私[わたし]の家[いえ]は駅[えき]の近[ちか]くです。'],
+['駅','えき','สถานี','駅[えき]はどこですか。'],
+['美味しい','おいしい','อร่อย','このラーメンは美味[おい]しいです。'],
+['ありがとう','ありがとう','ขอบคุณ','手伝[てつだ]ってくれて、ありがとう。'],
+['犬','いぬ','สุนัข','犬[いぬ]が好[す]きです。'],
+['猫','ねこ','แมว','猫[ねこ]は庭[にわ]にいます。'],
+['お金','おかね','เงิน','お金[かね]がありません。'],
+['買う','かう','ซื้อ','新[あたら]しい靴[くつ]を買[か]います。'],
+['毎日','まいにち','ทุกวัน','毎日[まいにち]コーヒーを飲[の]みます。']
+];
+
+/* ---------- State ---------- */
+const newId=()=>'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const defSettings=()=>({fur:false,furA:true,read:true,size:100,auto:false,sfx:true,rate:1,dir:'jp2th',filter:'all'});
+function normVocab(v){
+  if(!v||!v.word||!v.meaning) return null;
+  return {id:v.id||newId(),word:String(v.word),reading:String(v.reading||''),meaning:String(v.meaning),
+    example:String(v.example||''),exth:String(v.exth||''),level:clamp(+v.level||0,0,5),seen:+v.seen||0,right:+v.right||0,wrong:+v.wrong||0,last:+v.last||0};
+}
+function normalize(o){
+  const s={vocab:[],history:[],settings:defSettings(),updatedAt:0};
+  if(o&&typeof o==='object'){
+    if(Array.isArray(o.vocab)) s.vocab=o.vocab.map(normVocab).filter(Boolean);
+    if(Array.isArray(o.history)) s.history=o.history.filter(h=>h&&h.t).slice(-500);
+    Object.assign(s.settings,o.settings||{});
+    s.updatedAt=Number(o.updatedAt)||0;
+  }
+  return s;
+}
+const samplesToVocab=list=>list.map(a=>normVocab({word:a[0],reading:a[1],meaning:a[2],example:a[3]}));
+
+let S=null, KEY=null, mode=null, user=null, currentTab='study', cloudPending=false, authReady=false, cloudReady=false;
+const byId=id=>S.vocab.find(v=>v.id===id);
+
+function persistLocal(){
+  try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){ toast('บันทึกในเครื่องไม่สำเร็จ'); }
+}
+function save(){
+  S.updatedAt=Date.now();
+  persistLocal();
+  if(mode==='google'&&cloudReady&&window.fbScheduleSave) window.fbScheduleSave();
+}
+window.nfGetPayload=()=>({json:JSON.stringify(S),updatedAt:S.updatedAt});
+
+/* ---------- Toast / Sync label ---------- */
+let toastT;
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),2400); }
+function setSync(t){ $('syncStatus').textContent=t||''; }
+
+/* ---------- SFX 8-bit ---------- */
+let actx;
+const SFX={flip:[[440,.05],[660,.05]],ok:[[523,.08],[659,.08],[784,.14]],ng:[[196,.12],[147,.2]],
+  clear:[[523,.1],[659,.1],[784,.1],[1047,.25]],click:[[600,.04]]};
+function sfx(n){
+  if(!S||!S.settings.sfx) return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    let t=actx.currentTime;
+    SFX[n].forEach(([f,d])=>{
+      const o=actx.createOscillator(),g=actx.createGain();
+      o.type='square'; o.frequency.value=f;
+      g.gain.setValueAtTime(.05,t); g.gain.setValueAtTime(.0001,t+d*.95);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d); t+=d;
+    });
+  }catch(e){}
+}
+
+/* ---------- TTS ---------- */
+let voices=[];
+function loadVoices(){
+  if(!('speechSynthesis' in window)){ $('voiceInfo').textContent='เบราว์เซอร์นี้ไม่รองรับเสียงอ่าน'; return; }
+  voices=(speechSynthesis.getVoices()||[]).filter(v=>/^ja/i.test(v.lang));
+  const sel=$('setVoice'), saved=localStorage.getItem('nf_voice')||'';
+  sel.innerHTML='<option value="">อัตโนมัติ</option>'+voices.map(v=>'<option value="'+esc(v.voiceURI)+'">'+esc(v.name)+'</option>').join('');
+  sel.value=saved;
+  $('voiceInfo').textContent=voices.length?'พบเสียงญี่ปุ่น '+voices.length+' เสียง':'ไม่พบเสียงภาษาญี่ปุ่นในเครื่องนี้ (ลองติดตั้ง Japanese voice ในระบบ)';
+}
+function speak(text){
+  if(!('speechSynthesis' in window)||!text) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='ja-JP'; u.rate=S?S.settings.rate:1;
+  const v=voices.find(x=>x.voiceURI===localStorage.getItem('nf_voice'));
+  if(v) u.voice=v;
+  speechSynthesis.speak(u);
+}
+if('speechSynthesis' in window){ speechSynthesis.onvoiceschanged=loadVoices; }
+const sayWord=v=>v&&speak(v.reading||v.word);
+const sayEx=v=>v&&v.example&&speak(plainReading(v.example));
+
+/* ---------- Screens ---------- */
+function show(w){ $('boot').hidden=w!=='boot'; $('login').hidden=w!=='login'; $('app').hidden=w!=='app'; }
+
+function renderUser(){
+  const g=mode==='google'&&user;
+  $('uname').textContent=g?(user.name||user.email||''):'GUEST';
+  const av=$('avatar'); av.innerHTML='';
+  if(g&&user.photo){ const im=new Image(); im.referrerPolicy='no-referrer'; im.alt=''; im.src=user.photo; av.appendChild(im); }
+  else av.textContent=(g?(user.name||user.email||'?'):'G').trim().charAt(0).toUpperCase();
+  $('btnSync').hidden=!g;
+  setSync(g?'☁ ONLINE':'');
+}
+
+function applySettings(){
+  const s=S.settings,b=document.body;
+  b.classList.toggle('hide-fur-q',!s.fur);
+  b.classList.toggle('hide-fur-a',!s.furA);
+  b.classList.toggle('noread',!s.read);
+  document.documentElement.style.setProperty('--vs',s.size/100);
+  $('sizeLabel').textContent=s.size+'%'; $('sizeVal').textContent=s.size+'%'; $('setSize').value=s.size;
+  $('setFur').checked=s.fur; $('setFurA').checked=s.furA; $('setRead').checked=s.read;
+  $('setAuto').checked=s.auto; $('setSfx').checked=s.sfx;
+  $('setRate').value=s.rate; $('rateVal').textContent=Number(s.rate).toFixed(1)+'x';
+  $('btnFur').classList.toggle('on',s.fur);
+  $('selDir').value=s.dir; $('selFilter').value=s.filter;
+}
+function setS(k,v){ S.settings[k]=v; applySettings(); save(); }
+
+function enterApp(){
+  show('app'); applySettings(); renderUser(); loadVoices();
+  switchTab('study'); buildQueue(false);
+}
+
+function switchTab(name){
+  currentTab=name;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+  ['study','list','history','settings'].forEach(t=>$('tab-'+t).hidden=t!==name);
+  if(name==='study'&&Q.dirty) buildQueue(false);
+  if(name==='list') renderList();
+  if(name==='history') renderHistory();
+  if(name==='settings') applySettings();
+}
+$('tabs').addEventListener('click',e=>{ const b=e.target.closest('button[data-tab]'); if(b){ sfx('click'); switchTab(b.dataset.tab); } });
+
+/* ---------- Study ---------- */
+const Q={ids:[],i:0,ok:0,ng:0,token:0,busy:false,dirty:false};
+const card=$('card');
+const cur=()=>byId(Q.ids[Q.i]);
+const shuffleArr=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+function buildQueue(shuffle){
+  const f=S.settings.filter;
+  let list=S.vocab.filter(v=>f==='all'||(f==='learning'?v.level<4:v.level>=4));
+  if(shuffle) list=shuffleArr(list);
+  Q.ids=list.map(v=>v.id); Q.i=0; Q.ok=0; Q.ng=0; Q.busy=false; Q.dirty=false;
+  renderStudy();
+}
+
+function fillFaces(){
+  const v=cur(); if(!v) return;
+  const answerSide='<div class="big sm">'+wordHTML(v)+'</div>'+readingLine(v)+'<div class="mean">'+esc(v.meaning)+'</div>'+exampleHTML(v);
+  if(S.settings.dir==='jp2th'){
+    $('faceFront').innerHTML='<div class="hint">อ่านว่าอะไร แปลว่าอะไร</div><div class="big">'+(S.settings.fur?wordHTML(v):esc(v.word))+'</div><div class="hint">แตะเพื่อดูเฉลย</div>';
+  }else{
+    $('faceFront').innerHTML='<div class="hint">ความหมายนี้คือคำอะไร</div><div class="big th">'+esc(v.meaning)+'</div><div class="hint">เขียนด้านล่าง หรือแตะเพื่อดูเฉลย</div>';
+  }
+  $('faceBack').innerHTML=answerSide;
+}
+
+function renderStudy(){
+  const n=Q.ids.length, empty=n===0, done=!empty&&Q.i>=n;
+  $('studyEmpty').hidden=!empty; $('studyDone').hidden=!done; $('cardWrap').hidden=empty||done;
+  const answered=Q.ok+Q.ng;
+  $('pbar').style.width=(n?Math.min(100,answered/n*100):0)+'%';
+  $('pcount').textContent=(n?Math.min(Q.i+1,n):0)+' / '+n;
+  if(done){ $('doneSummary').textContent='จำได้ '+Q.ok+' · จำไม่ได้ '+Q.ng+' (จาก '+n+' ใบ)'; $('plevel').innerHTML=''; return; }
+  if(empty){ $('plevel').innerHTML=''; return; }
+  const v=cur();
+  $('plevel').innerHTML='<span class="level">'+[1,2,3,4,5].map(k=>'<i class="'+(v.level>=k?'on':'')+'"></i>').join('')+'</span>';
+  const t=++Q.token, was=card.classList.contains('flipped');
+  card.classList.remove('flipped');
+  const fill=()=>{
+    if(t!==Q.token) return;
+    fillFaces(); writerStart(cur());
+    if(S.settings.auto&&S.settings.dir==='jp2th') sayWord(cur());
+  };
+  $('writer').hidden=true;
+  was?setTimeout(fill,330):fill();
+}
+
+/* ---------- Writing (stroke by stroke) ---------- */
+const isKanji=c=>/[\u4E00-\u9FFF]/.test(c);
+const STROKES=window.KANJI_STROKES||{};
+const W={chars:[],i:0,done:0,hint:false,free:false,ink:[],pts:null};
+const cv=$('draw');
+function writerStart(v){
+  const on=!!v&&S.settings.dir==='th2jp';
+  document.body.classList.toggle('writing',on);
+  $('writer').hidden=!on; if(!on) return;
+  const all=Array.from(v.word), hasKanji=all.some(isKanji);
+  W.chars=all.map(c=>({c,need:hasKanji?isKanji(c):/[^\s~〜～・()（）]/.test(c),ok:false}));
+  W.i=W.chars.findIndex(x=>x.need); startChar();
+}
+function startChar(){
+  const x=W.chars[W.i];
+  W.done=0; W.hint=false; W.ink=[]; W.pts=null; W.free=!!x&&!STROKES[x.c];
+  $('wmsg').textContent=!x?'เขียนครบแล้ว':W.free?'ตัวนี้ไม่มีข้อมูลลำดับขีด เขียนเองแล้วกด "เขียนเสร็จ"':'เขียนทีละขีดตามลำดับ';
+  $('btnReveal').textContent=W.free?'เขียนเสร็จ':'ดูเฉลย';
+  renderWriter();
+}
+function renderWriter(){
+  $('slots').innerHTML=W.chars.map((x,i)=>'<div class="slot'+(i===W.i?' cur':'')+'">'+(!x.need||x.ok?esc(x.c):'？')+'</div>').join('');
+  const x=W.chars[W.i], d=x&&STROKES[x.c]||[];
+  const path=(p,col)=>'<path d="'+p+'" fill="none" stroke="'+col+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>';
+  $('guide').innerHTML='<path d="M54.5 0V109M0 54.5H109" stroke="#cfe6ff" stroke-dasharray="4 4"/>'+
+    d.slice(0,W.done).map(p=>path(p,'#0a1a4f')).join('')+(W.hint&&d[W.done]?path(d[W.done],'#5ad1ff'):'');
+  paint();
+}
+function paint(){
+  const r=cv.getBoundingClientRect(), k=window.devicePixelRatio||1;
+  if(!r.width) return;
+  cv.width=r.width*k; cv.height=r.height*k;
+  const c=cv.getContext('2d'); c.scale(cv.width/109,cv.height/109);
+  c.lineWidth=4.5; c.lineCap=c.lineJoin='round'; c.strokeStyle='#2f6bff';
+  W.ink.concat(W.pts?[W.pts]:[]).forEach(pts=>{ c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)); c.stroke(); });
+}
+/* เกณฑ์ตรวจขีดแบบเดียวกับแอป Kanji Writing */
+function scorePath(pts,d){
+  if(pts.length<4) return false;
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d',d); p.setAttribute('fill','none'); $('guide').appendChild(p);
+  const len=p.getTotalLength();
+  const samples=Array.from({length:49},(_,j)=>p.getPointAtLength(len*j/48)); p.remove();
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  const avg=pts.reduce((sum,q)=>sum+Math.min(...samples.map(s=>dist(q,s))),0)/pts.length;
+  const drawn=pts.slice(1).reduce((sum,q,i)=>sum+dist(q,pts[i]),0);
+  return dist(pts[0],samples[0])<24&&dist(pts[pts.length-1],samples[48])<27&&avg<18&&drawn>Math.max(7,len*.3);
+}
+function xy(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*109,y:(e.clientY-r.top)/r.height*109}; }
+function charDone(){
+  W.chars[W.i].ok=true; sfx('ok');
+  const next=W.chars.findIndex(x=>x.need&&!x.ok);
+  if(next<0){ W.i=-1; startChar(); if(!card.classList.contains('flipped')) flip(); return; }
+  const t=Q.token; renderWriter();
+  W.busy=true; setTimeout(()=>{ W.busy=false; if(t===Q.token){ W.i=next; startChar(); } },500);
+}
+cv.addEventListener('pointerdown',e=>{
+  const x=W.chars[W.i]; if(!x||x.ok||W.busy) return;
+  e.preventDefault(); W.pts=[xy(e)]; try{cv.setPointerCapture(e.pointerId);}catch(_){}
+});
+cv.addEventListener('pointermove',e=>{ if(!W.pts) return; e.preventDefault(); W.pts.push(xy(e)); paint(); });
+function endStroke(){
+  const pts=W.pts; if(!pts) return; W.pts=null;
+  if(W.free){ W.ink.push(pts); paint(); return; }
+  const d=STROKES[W.chars[W.i].c];
+  if(scorePath(pts,d[W.done])){
+    W.done++; W.hint=false; $('wmsg').textContent='ถูก '+W.done+' / '+d.length+' ขีด'; renderWriter();
+    if(W.done===d.length) charDone();
+  }else{ $('wmsg').textContent='ยังไม่ตรง ลองขีดใหม่'; sfx('ng'); paint(); }
+}
+cv.addEventListener('pointerup',endStroke);
+cv.addEventListener('pointercancel',()=>{ W.pts=null; paint(); });
+$('btnHint').onclick=()=>{ if(W.free) return; W.hint=true; renderWriter(); };
+$('btnUndo').onclick=()=>{ if(W.busy||!W.chars[W.i]) return; if(W.free) W.ink.pop(); else W.done=Math.max(0,W.done-1); renderWriter(); };
+$('btnClear').onclick=()=>{ if(W.busy) return; if(!W.chars[W.i]){ writerStart(cur()); return; } W.done=0; W.ink=[]; renderWriter(); };
+$('btnReveal').onclick=()=>{ if(W.free&&W.chars[W.i]&&!W.busy){ charDone(); return; } if(!card.classList.contains('flipped')) flip(); };
+window.addEventListener('resize',paint);
+
+function go(n){ if(n<0||n>Q.ids.length||Q.busy) return; Q.i=n; renderStudy(); }
+function flip(){
+  if(!cur()||Q.busy) return;
+  card.classList.toggle('flipped'); sfx('flip');
+  if(card.classList.contains('flipped')&&S.settings.auto&&S.settings.dir==='th2jp') sayWord(cur());
+}
+function answer(ok){
+  const v=cur(); if(!v||Q.busy) return;
+  Q.busy=true;
+  v.seen++; v.last=Date.now();
+  if(ok){ v.right++; v.level=Math.min(5,v.level+1); Q.ok++; } else { v.wrong++; v.level=Math.max(0,v.level-1); Q.ng++; }
+  S.history.push({t:v.last,id:v.id,w:v.word,ok:ok});
+  if(S.history.length>500) S.history.splice(0,S.history.length-500);
+  save();
+  card.classList.add(ok?'flash-ok':'flash-ng'); sfx(ok?'ok':'ng');
+  $('msg').textContent=ok?'GOOD! LV '+v.level:'TRY AGAIN';
+  setTimeout(()=>{
+    card.classList.remove('flash-ok','flash-ng'); Q.busy=false; $('msg').textContent='';
+    go(Q.i+1);
+    if(Q.i>=Q.ids.length) sfx('clear');
+  },450);
+}
+
+card.addEventListener('click',flip);
+$('btnFlip').onclick=flip;
+$('btnPrev').onclick=()=>go(Q.i-1);
+$('btnNext').onclick=()=>go(Q.i+1);
+$('btnRight').onclick=()=>answer(true);
+$('btnWrong').onclick=()=>answer(false);
+$('btnSayWord').onclick=()=>sayWord(cur());
+$('btnSayEx').onclick=()=>sayEx(cur());
+$('btnShuffle').onclick=()=>buildQueue(true);
+$('btnRestart').onclick=()=>buildQueue(false);
+$('btnAgain').onclick=()=>buildQueue(false);
+$('btnGoAdd').onclick=()=>{ switchTab('list'); openEditor(); };
+$('selFilter').onchange=e=>{ S.settings.filter=e.target.value; save(); buildQueue(false); };
+$('selDir').onchange=e=>{ S.settings.dir=e.target.value; save(); renderStudy(); };
+$('btnFur').onclick=()=>setS('fur',!S.settings.fur);
+$('btnSmaller').onclick=()=>setS('size',clamp(S.settings.size-10,70,220));
+$('btnBigger').onclick=()=>setS('size',clamp(S.settings.size+10,70,220));
+
+document.addEventListener('keydown',e=>{
+  if(!S||$('app').hidden||$('dlg').open||currentTab!=='study') return;
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey) return;
+  switch(e.key){
+    case ' ': e.preventDefault(); flip(); break;
+    case 'ArrowLeft': go(Q.i-1); break;
+    case 'ArrowRight': go(Q.i+1); break;
+    case '1': answer(false); break;
+    case '2': answer(true); break;
+    case 's': case 'S': sayWord(cur()); break;
+    case 'f': case 'F': setS('fur',!S.settings.fur); break;
+    case '+': case '=': setS('size',clamp(S.settings.size+10,70,220)); break;
+    case '-': case '_': setS('size',clamp(S.settings.size-10,70,220)); break;
+  }
+});
+
+/* ---------- List ---------- */
+function renderList(){
+  const q=$('q').value.trim().toLowerCase();
+  const list=S.vocab.filter(v=>!q||(v.word+' '+v.reading+' '+v.meaning+' '+plainReading(v.example)).toLowerCase().includes(q));
+  $('lcount').textContent=list.length+' / '+S.vocab.length+' WORDS';
+  $('vlist').innerHTML=list.length?list.map(v=>
+    '<div class="vitem"><div>'+
+      '<div class="w">'+wordHTML(v)+'<span class="pill">LV '+v.level+'</span></div>'+
+      readingLine(v)+'<div class="m">'+esc(v.meaning)+'</div>'+exampleHTML(v)+
+    '</div><div class="btns">'+
+      '<button class="btn ghost sm" data-act="say" data-id="'+v.id+'">🔊</button>'+
+      '<button class="btn ghost sm" data-act="edit" data-id="'+v.id+'">แก้ไข</button>'+
+      '<button class="btn ng sm" data-act="del" data-id="'+v.id+'">ลบ</button>'+
+    '</div></div>').join(''):'<div class="empty"><h3>No Words</h3><p>ไม่พบคำศัพท์ กด "+ เพิ่มคำ" เพื่อเริ่มต้น</p></div>';
+}
+$('q').addEventListener('input',renderList);
+$('btnAdd').onclick=()=>openEditor();
+$('vlist').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]'); if(!b) return;
+  const v=byId(b.dataset.id); if(!v) return;
+  if(b.dataset.act==='say') sayWord(v);
+  if(b.dataset.act==='edit') openEditor(v.id);
+  if(b.dataset.act==='del'&&confirm('ลบคำว่า "'+v.word+'" ?')){
+    S.vocab=S.vocab.filter(x=>x.id!==v.id); Q.dirty=true; save(); renderList(); toast('ลบแล้ว');
+  }
+});
+
+/* ---------- Editor ---------- */
+let editId=null;
+const dlg=$('dlg');
+function updatePreview(){ $('fPreview').innerHTML=rubyHTML($('fExample').value)||'<span class="hint">ตัวอย่างประโยคจะแสดงที่นี่</span>'; }
+function openEditor(id){
+  editId=id||null;
+  const v=id?byId(id):null;
+  $('dlgTitle').textContent=v?'แก้ไขคำศัพท์':'เพิ่มคำศัพท์';
+  $('fWord').value=v?v.word:''; $('fReading').value=v?v.reading:'';
+  $('fMeaning').value=v?v.meaning:''; $('fExample').value=v?v.example:'';
+  updatePreview(); dlg.showModal(); $('fWord').focus();
+}
+$('fExample').addEventListener('input',updatePreview);
+$('btnCancel').onclick=()=>dlg.close();
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const data={word:$('fWord').value.trim(),reading:$('fReading').value.trim(),meaning:$('fMeaning').value.trim(),example:$('fExample').value.trim()};
+  if(!data.word||!data.meaning) return;
+  if(editId){ Object.assign(byId(editId),data); }
+  else S.vocab.unshift(normVocab(data));
+  Q.dirty=true; save(); dlg.close(); renderList(); toast('บันทึกแล้ว');
+});
+
+/* ---------- History ---------- */
+function renderHistory(){
+  const h=S.history, total=h.length, good=h.filter(x=>x.ok).length;
+  const day0=new Date(); day0.setHours(0,0,0,0);
+  const today=h.filter(x=>x.t>=day0.getTime()).length;
+  const mastered=S.vocab.filter(v=>v.level>=4).length;
+  const st=[[S.vocab.length,'คำทั้งหมด'],[mastered,'จำได้แล้ว'],[today,'ตอบวันนี้'],[total?Math.round(good/total*100)+'%':'-','ความแม่นยำ']];
+  $('stats').innerHTML=st.map(a=>'<div class="stat"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('');
+  const days=[];
+  for(let k=6;k>=0;k--){
+    const d=new Date(day0); d.setDate(d.getDate()-k);
+    const s=d.getTime(), e=s+86400000;
+    days.push({label:d.toLocaleDateString('th-TH',{weekday:'short'}),n:h.filter(x=>x.t>=s&&x.t<e).length});
+  }
+  const mx=Math.max(1,...days.map(d=>d.n));
+  $('bars').innerHTML=days.map(d=>'<div><i style="height:'+(d.n/mx*70)+'%"></i>'+d.label+'<br>'+d.n+'</div>').join('');
+  $('hlist').innerHTML=h.length?h.slice(-100).reverse().map(x=>
+    '<div class="hrow"><span class="t">'+new Date(x.t).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})+'</span><b>'+esc(x.w)+'</b>'+
+    (x.ok?'<span class="tag-ok">✔ จำได้</span>':'<span class="tag-ng">✖ จำไม่ได้</span>')+'</div>').join(''):'<p class="hint">ยังไม่มีประวัติ</p>';
+}
+$('btnClearHist').onclick=()=>{ if(confirm('ล้างประวัติทั้งหมด?')){ S.history=[]; save(); renderHistory(); } };
+
+/* ---------- Settings ---------- */
+$('setFur').onchange=e=>setS('fur',e.target.checked);
+$('setFurA').onchange=e=>setS('furA',e.target.checked);
+$('setRead').onchange=e=>setS('read',e.target.checked);
+$('setAuto').onchange=e=>setS('auto',e.target.checked);
+$('setSfx').onchange=e=>setS('sfx',e.target.checked);
+$('setSize').oninput=e=>setS('size',+e.target.value);
+$('setRate').oninput=e=>setS('rate',+e.target.value);
+$('setVoice').onchange=e=>localStorage.setItem('nf_voice',e.target.value);
+$('btnTestVoice').onclick=()=>speak('日本語を勉強しています。');
+
+$('btnExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify({vocab:S.vocab,history:S.history,settings:S.settings},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='nihongo-flashcard-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+let importMode='merge';
+$('btnImportMerge').onclick=()=>{ importMode='merge'; $('fileImport').click(); };
+$('btnImportReplace').onclick=()=>{ importMode='replace'; $('fileImport').click(); };
+$('fileImport').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{
+    const obj=JSON.parse(await f.text());
+    const inc=normalize(Array.isArray(obj)?{vocab:obj}:obj);
+    if(!inc.vocab.length) return toast('ไม่พบคำศัพท์ในไฟล์');
+    if(importMode==='replace'){
+      if(!confirm('แทนที่ข้อมูลปัจจุบันทั้งหมดด้วยไฟล์นี้?')) return;
+      S.vocab=inc.vocab; S.history=inc.history; S.settings=inc.settings;
+    }else{
+      const keys=new Set(S.vocab.map(v=>v.word+'|'+v.reading));
+      let add=0;
+      inc.vocab.forEach(v=>{ if(!keys.has(v.word+'|'+v.reading)){ S.vocab.push(v); add++; } });
+      toast('เพิ่ม '+add+' คำ');
+    }
+    Q.dirty=true; save(); applySettings(); renderList();
+    if(importMode==='replace') toast('นำเข้าแล้ว');
+  }catch(err){ toast('ไฟล์ JSON ไม่ถูกต้อง'); }
+};
+$('btnSample').onclick=()=>{
+  const keys=new Set(S.vocab.map(v=>v.word));
+  const add=samplesToVocab(SAMPLES).filter(v=>!keys.has(v.word));
+  S.vocab.push(...add); Q.dirty=true; save(); toast('เพิ่ม '+add.length+' คำ');
+};
+$('btnReset').onclick=()=>{
+  if(!confirm('ลบข้อมูลทั้งหมดของบัญชีนี้ (คำศัพท์ ประวัติ ตั้งค่า)? ไม่สามารถย้อนกลับได้')) return;
+  S=normalize({}); Q.dirty=true; save(); applySettings(); buildQueue(false); toast('ลบข้อมูลแล้ว');
+};
+
+/* ---------- Auth / Boot ---------- */
+function loadLocal(){
+  let raw=null; try{ raw=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if(raw){ S=normalize(raw); return true; }
+  S=normalize({});
+  return false;
+}
+function enterGuest(){
+  mode='guest'; user=null; KEY='nf_data_guest';
+  localStorage.setItem('nf_mode','guest');
+  if(!loadLocal()) save();
+  enterApp(); drainInbox();
+}
+async function enterGoogle(u){
+  mode='google'; user=u; KEY='nf_data_'+u.uid;
+  localStorage.setItem('nf_mode','google');
+  cloudReady=false; loadLocal(); enterApp();
+  await syncOnLogin();
+}
+async function syncOnLogin(){
+  if(mode!=='google'||!window.fbLoad) return;
+  setSync('☁ SYNC...');
+  try{
+    const cloud=await window.fbLoad();
+    const cts=cloud?Number(cloud.updatedAt)||0:0;
+    cloudReady=true;
+    if(cloud&&(!S.updatedAt||cts>S.updatedAt)){
+      S=normalize(JSON.parse(cloud.json)); S.updatedAt=cts; persistLocal();
+      Q.dirty=true; applySettings(); switchTab(currentTab);
+      toast('โหลดข้อมูลจากคลาวด์แล้ว');
+    }else if(!cloud){
+      if(!S.updatedAt){
+        const g=localStorage.getItem('nf_data_guest');
+        if(g&&confirm('พบข้อมูลในเครื่องนี้ (ก่อนล็อกอิน)\nOK = นำมาใช้กับบัญชี Google')){
+          try{ S=normalize(JSON.parse(g)); }catch(e){}
+          Q.dirty=true; applySettings(); switchTab(currentTab);
+        }
+      }
+      save();
+    }else if(S.updatedAt>cts&&window.fbPushNow) await window.fbPushNow();
+    setSync('☁ SYNCED');
+    await drainInbox();
+  }catch(err){ console.warn('sync failed',err); setSync('☁ OFFLINE'); toast('ซิงก์ไม่สำเร็จ ใช้ข้อมูลในเครื่องไปก่อน'); }
+}
+
+/* ---------- คำที่ส่งมาจากแอป N2 ---------- */
+let draining=false;
+async function drainInbox(){
+  if(!S||draining||(mode==='google'&&!cloudReady)) return;
+  draining=true;
+  try{
+    let local=[]; try{ local=JSON.parse(localStorage.getItem('nf_inbox'))||[]; }catch(e){}
+    const cloud=mode==='google'&&window.fbInbox?await window.fbInbox():[];
+    let add=0;
+    local.concat(cloud.map(x=>x.data)).forEach(item=>{
+      const v=normVocab(item); if(!v) return;
+      v.id=newId();
+      if(!S.vocab.some(x=>x.word===v.word&&x.reading===v.reading)){ S.vocab.unshift(v); add++; }
+    });
+    if(add){ Q.dirty=true; save(); if(currentTab==='study') buildQueue(false); else if(currentTab==='list') renderList(); toast('เพิ่มจาก N2 '+add+' คำ'); }
+    /* ลบออกจากกล่องรับหลังบันทึกสำเร็จเท่านั้น */
+    if(mode==='google'&&add&&!(await window.fbPushNow())) return;
+    localStorage.removeItem('nf_inbox');
+    if(cloud.length) await window.fbClearInbox(cloud.map(x=>x.id));
+  }catch(e){ console.warn('inbox',e); }
+  finally{ draining=false; }
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) drainInbox(); });
+window.addEventListener('storage',e=>{ if(e.key==='nf_inbox'&&e.newValue) drainInbox(); });
+
+window.addEventListener('fb-auth',e=>{
+  authReady=true;
+  const d=e.detail;
+  if(d){ enterGoogle(d); return; }
+  if(mode==='guest') return;           // กำลังใช้ Guest อยู่
+  mode=null; user=null;
+  if(localStorage.getItem('nf_mode')==='guest'||!window.fbEnabled) enterGuest(); else show('login');
+});
+window.addEventListener('fb-sync',e=>{
+  const m={pending:'☁ ...',saving:'☁ SAVING',saved:'☁ SAVED',error:'☁ ERROR'};
+  cloudPending=e.detail==='pending';
+  if(mode==='google') setSync(m[e.detail]||'');
+});
+window.addEventListener('fb-error',e=>toast(e.detail));
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&mode==='google'&&cloudPending&&window.fbPushNow) window.fbPushNow();
+});
+
+$('btnGoogle').onclick=()=>{ if(window.fbLogin) window.fbLogin(); else toast('Firebase ยังไม่พร้อม ลองรีเฟรชหน้าเว็บ'); };
+$('btnGuest').onclick=()=>enterGuest();
+$('btnSync').onclick=()=>syncOnLogin();
+$('btnLogout').onclick=async()=>{
+  if(!window.fbEnabled){ toast('ยังไม่ได้ตั้งค่า Firebase'); return; }
+  if(!confirm('ออกจากระบบ?')) return;
+  const wasGoogle=mode==='google';
+  mode=null; user=null; S=null;
+  localStorage.removeItem('nf_mode');
+  if(wasGoogle&&window.fbLogout){ try{ await window.fbLogout(); }catch(e){} }
+  show('login');
+};
+
+// ถ้า Firebase ไม่ตอบใน 6 วินาที ให้เข้าหน้า login (หรือ Guest) ไปก่อน
+setTimeout(()=>{ if(!authReady) window.dispatchEvent(new CustomEvent('fb-auth',{detail:null})); },6000);
+$('q').value='';
+})();
+</script>
+
+<!-- ================= FIREBASE GLUE ================= -->
+<script>
+(function(){
+  const fire=(n,d)=>window.dispatchEvent(new CustomEvent(n,{detail:d}));
+  if(typeof firebase==='undefined'){
+    fire('fb-auth',null);
+    fire('fb-error','โหลด Firebase SDK ไม่สำเร็จ (ใช้ Guest ได้ตามปกติ)');
+    return;
+  }
+  const cfg=window.FIREBASE_CONFIG||{};
+  if(!cfg.apiKey){ fire('fb-auth',null); return; }
+  window.fbEnabled=true;
+  firebase.initializeApp(cfg);
+  const auth=firebase.auth(), db=firebase.firestore();
+  let user=null, timer=null;
+  const ref=()=>user?db.collection('users').doc(user.uid).collection('data').doc('main'):null;
+
+  async function push(){
+    const r=ref(); if(!r||!window.nfGetPayload) return;
+    fire('fb-sync','saving');
+    try{
+      const p=window.nfGetPayload();
+      await r.set({json:p.json,updatedAt:p.updatedAt});
+      fire('fb-sync','saved'); return true;
+    }catch(e){ console.warn('push failed',e); fire('fb-sync','error'); return false; }
+  }
+  async function flush(){ if(timer){ clearTimeout(timer); timer=null; await push(); } }
+
+  window.fbLogin=async function(){
+    const p=new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({prompt:'select_account'});
+    try{ await auth.signInWithPopup(p); }
+    catch(e){
+      if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'){
+        try{ await auth.signInWithRedirect(p); }catch(e2){ fire('fb-error','Login ไม่สำเร็จ: '+(e2.code||e2.message)); }
+      }else if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request'){
+        fire('fb-error','Login ไม่สำเร็จ: '+(e.code||e.message));
+      }
+    }
+  };
+  window.fbLogout=async function(){ await flush(); await auth.signOut(); };
+  window.fbScheduleSave=function(){
+    if(!user) return;
+    fire('fb-sync','pending');
+    clearTimeout(timer);
+    timer=setTimeout(function(){ timer=null; push(); },1500);
+  };
+  window.fbPushNow=function(){ clearTimeout(timer); timer=null; return push(); };
+  window.fbLoad=async function(){
+    const r=ref(); if(!r) return null;
+    const s=await r.get();
+    return s.exists?s.data():null;
+  };
+
+  const inbox=()=>db.collection('users').doc(user.uid).collection('inbox');
+  window.fbInbox=async()=>(await inbox().get()).docs.map(d=>({id:d.id,data:d.data()}));
+  window.fbClearInbox=ids=>Promise.all(ids.map(id=>inbox().doc(id).delete()));
+
+  auth.onAuthStateChanged(function(u){
+    const ok=window.ALLOWED_EMAIL;
+    if(u&&ok&&u.email!==ok){ fire('fb-error','บัญชีนี้ไม่ได้รับอนุญาต'); auth.signOut(); return; }
+    user=u;
+    fire('fb-auth',u?{uid:u.uid,name:u.displayName,email:u.email,photo:u.photoURL}:null);
+  });
+})();
+</script>
+</body>
+</html>
