@@ -572,7 +572,7 @@ lucide-react/dist/esm/lucide-react.mjs:
   ☁️ ซิงก์แล้ว
 </button>
 
-<a href="flashcard.html" style="position:fixed;right:16px;bottom:64px;z-index:9998;padding:9px 14px;border-radius:999px;background:#0f2a78;color:#fff;font:600 .85rem system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.18)">🃏 Flashcard</a>
+<a id="fcNav" href="flashcard.html" style="position:fixed;right:16px;bottom:64px;z-index:9998;padding:9px 14px;border-radius:999px;background:#0f2a78;color:#fff;font:600 .85rem system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.18)">🃏 Flashcard</a>
 
 <style>
   .fc-chips{margin-top:12px;border-top:2px dashed var(--border);padding-top:10px}
@@ -617,6 +617,7 @@ lucide-react/dist/esm/lucide-react.mjs:
         btn.onclick=()=>{ if(!added.has(w)){ add(w,sentence); paint(); } };
         paint(); wrap.appendChild(btn);
       });
+      const go=document.createElement('a'); go.href='flashcard.html'; go.textContent='ไปที่ Flashcard →'; wrap.appendChild(go);
       box.appendChild(wrap);
     });
   }
@@ -713,6 +714,44 @@ lucide-react/dist/esm/lucide-react.mjs:
   if (cfg.apiKey) start().catch(e => console.warn("Firebase unavailable", e));
 </script>
 
+<!-- ธีม retro 8-bit (ชุดสีเดียวกับ Flashcard, ฟอนต์อ่านง่าย) -->
+<style id="retro8">
+:root,:root[data-theme="dark"]{
+  color-scheme:light;--bg:#0a1a4f;--panel:#e6f3ff;--ink:#0a1a4f;--muted:#44558f;--soft:#fff;--border:#0a1a4f;
+  --purple:#1a43b8;--purple-deep:#0f2a78;--purple-wash:#cfe6ff;--shadow:5px 5px 0 #040b2b;
+}
+body{background-color:#0a1a4f;background-image:linear-gradient(rgba(90,209,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(90,209,255,.07) 1px,transparent 1px);background-size:16px 16px}
+#root *,#root *::before,#root *::after,#authGate *,#fcNav,#fbSyncBtn{border-radius:0!important}
+.panel,.study-panel,.hero,.metric,.progress-panel,.level-panel,.actions-panel,.page-panel,.dialog,.login-panel,.art-card{
+  border:4px solid #040b2b!important;box-shadow:6px 6px 0 #040b2b!important}
+.panel,.study-panel,.metric,.progress-panel,.level-panel,.actions-panel,.page-panel,.dialog,.login-panel{background:#e6f3ff;color:#0a1a4f}
+.hero{background:#2f6bff!important;color:#fff}
+.button,.hero-button,.answer,.icon-button,.phrase-tile,.rail nav button,.segmented button{
+  border:3px solid #0a1a4f!important;box-shadow:3px 3px 0 #0a1a4f;font-weight:700}
+.button,.icon-button,.answer,.phrase-tile,.rail nav button{background:#fff;color:#0a1a4f}
+.button.primary{background:#2f6bff!important;color:#fff!important}
+.hero-button{background:#ffe14d!important;color:#0a1a4f!important}
+.button:active:not(:disabled),.answer:active:not(:disabled),.hero-button:active{transform:translate(3px,3px);box-shadow:none}
+.button[aria-pressed="true"],.answer[aria-pressed="true"],.segmented button[data-active="true"],.rail nav button[data-active="true"]{background:#5ad1ff!important;color:#0a1a4f!important}
+.answer.correct{background:#16a864!important;color:#fff!important}
+.answer.wrong{background:#e8465a!important;color:#fff!important}
+.answer.correct *,.answer.wrong *{color:inherit}
+.option-letter,.pill,.status-pill,.day-tag,.brand-icon{border:2px solid #0a1a4f;color:#0a1a4f;background:#fff}
+.sentence-example,.prompt,.exposure{border:3px dashed #2f6bff!important;background:#fff;color:#0a1a4f}
+input,select,textarea{border:3px solid #0a1a4f!important;border-radius:0!important;background:#fff!important;color:#0a1a4f!important}
+.bar-track{background:#cfe6ff;border:2px solid #0a1a4f}
+.rail,.topbar{background:#0f2a78!important;border-color:#5ad1ff!important;color:#fff}
+.rail .brand small,.topbar p,.topbar small{color:#cfe6ff}
+.topbar h1{color:#fff}
+.study-top{color:#fff}
+.study-footer{background:#e6f3ff!important}
+#fcNav{border:3px solid #0a1a4f;background:#ffe14d!important;color:#0a1a4f!important;box-shadow:3px 3px 0 #040b2b!important}
+#fbSyncBtn{border:3px solid #0a1a4f!important;background:#2f6bff!important;box-shadow:3px 3px 0 #040b2b!important}
+#authGate{background:#0a1a4f!important}
+body:has(.in-study) #fcNav{display:none}
+.fc-chips a{display:block;margin-top:4px;font-weight:800;color:#1a43b8;text-decoration:underline}
+#authGate>div{border:4px solid #5ad1ff!important;box-shadow:8px 8px 0 #040b2b!important}
+</style>
 </body>
 
 </html>

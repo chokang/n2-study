@@ -222,6 +222,81 @@ dialog::backdrop{background:rgba(5,15,60,.7)}
   .user .uname,.user .sync{display:none}
   .actions{gap:10px}
 }
+
+
+
+/* ---------- จอเดียวไม่ต้องเลื่อน ---------- */
+html,body{height:100%;overscroll-behavior:none}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header.top{position:static;flex:none}
+.top-in{padding:6px 10px;flex-wrap:nowrap;gap:8px}
+.brand{font-size:.95rem;white-space:nowrap;overflow:hidden}
+nav.tabs{flex:none;order:3;max-width:none;width:100%;margin:0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));background:var(--bg2);border-top:4px solid var(--acc);display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+nav.tabs button{padding:5px 2px;font-size:.82rem}
+main{order:2;flex:1;min-height:0;overflow:auto;max-width:980px;width:100%;padding:8px 10px}
+#tab-study:not([hidden]){height:100%;display:flex;flex-direction:column;gap:6px}
+.sbar{display:flex;align-items:center;gap:8px;flex:none}
+.seg{display:flex;flex:1;max-width:320px;border:3px solid var(--line);background:#fff}
+.seg button{flex:1;border:0;background:#fff;color:var(--pri-d);font-weight:800;padding:5px 4px}
+.seg button.on{background:var(--acc);color:var(--ink)}
+.count{margin-left:auto;color:#fff;font-weight:800}
+.opts{position:relative}.opts summary{list-style:none;cursor:pointer}.opts summary::-webkit-details-marker{display:none}
+.pop{position:absolute;right:0;top:calc(100% + 8px);z-index:20;width:220px;display:grid;gap:8px;padding:12px;background:var(--panel);border:4px solid var(--line);box-shadow:6px 6px 0 var(--line)}
+.pop select{padding:6px;border:3px solid var(--line);background:#fff}
+.pop .sizectl{justify-content:space-between}
+.hud{flex:none;display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0;background:none;color:#ffe14d;font-weight:800;font-size:.75rem}
+.hud .bar{flex:1;height:10px;border-width:2px}
+#cardWrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
+#cardWrap .scene{flex:1;min-height:0}
+#cardWrap .card{height:100%;min-height:0;grid-template-rows:100%;grid-template-columns:100%}
+#cardWrap .face{min-height:0;overflow:auto;justify-content:safe center;padding:12px;gap:6px;box-shadow:5px 5px 0 var(--line)}
+.writer{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:5px;margin:0;padding:6px;box-shadow:5px 5px 0 var(--line)}
+body.writing #cardWrap .scene{flex:0 0 27%}
+body.writing .big.th{font-size:calc(1.5rem*var(--vs))}
+body.writing .big.sm{font-size:calc(1.6rem*var(--vs));line-height:1.8}
+body.writing .face .wordread{display:none}
+body.writing .mean{font-size:1.1rem}
+.slots{margin:0;flex:none}.slot{width:36px;height:36px;font-size:1.25rem}
+.padbox{flex:1;min-height:0;width:100%;container-type:size;display:grid;place-items:center}
+.pad{width:min(100cqw,100cqh);height:min(100cqw,100cqh);margin:0}
+.wmsg{margin:0;font-size:.82rem;flex:none;text-align:center}
+.wbtns{flex:none}
+.controls{flex:none;display:flex;flex-direction:column;gap:6px}
+.actions2{margin:0;gap:8px;flex-wrap:nowrap}
+.actions{margin:0 4px 4px 0;gap:12px}
+.actions .btn.big{padding:8px}
+.keys{display:none;margin:0}
+.empty,.done{margin-top:12px}
+/* คันจิเคลื่อนไหว */
+.anim{stroke-dasharray:1;stroke-dashoffset:1;opacity:0;animation:stroke .6s ease-in-out forwards}
+@keyframes stroke{from{stroke-dashoffset:1;opacity:1}to{stroke-dashoffset:0;opacity:1}}
+/* PC / จอแนวนอน */
+@media (min-width:800px),(orientation:landscape) and (min-width:560px){
+  nav.tabs{order:1;border-top:0;border-bottom:4px solid var(--acc);padding:6px max(10px,calc((100% - 960px)/2))}
+  body.writing #cardWrap{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto auto;column-gap:18px}
+  body.writing #cardWrap .scene{grid-column:1;grid-row:1}
+  body.writing .writer{grid-column:2;grid-row:1/3}
+  body.writing .controls{grid-column:1;grid-row:2}
+  body.writing .keys{grid-column:1/3;grid-row:3}
+  body.writing .big.th{font-size:calc(2rem*var(--vs))}
+  body.writing .big.sm{font-size:calc(2.4rem*var(--vs))}
+}
+@media (min-width:800px) and (min-height:600px){ .keys{display:block} }
+@media (max-height:620px){ header.top{display:none} }
+.sbar .n2s{display:none}
+/* มือถือ: ให้ช่องเขียนใหญ่ที่สุด */
+@media (max-width:799px) and (orientation:portrait){
+  body:has(#tab-study:not([hidden])) header.top{display:none}
+  .sbar .n2s{display:inline-block}
+  .seg button{font-size:.85rem}
+  body.writing #cardWrap .scene{flex:0 0 20%}
+  body.writing .face{padding:6px;gap:2px}
+  body.writing .face.front .hint{display:none}
+  body.writing .actions2{display:none}
+  .writer{gap:3px;padding:5px}
+  .slot{width:32px;height:32px;font-size:1.1rem}
+  nav.tabs button{padding:3px 2px}
+}
 </style>
 </head>
 <body>
@@ -261,41 +336,42 @@ dialog::backdrop{background:rgba(5,15,60,.7)}
         <button class="btn ghost sm" id="btnLogout">LOGOUT</button>
       </div>
     </div>
-    <nav class="tabs" id="tabs">
+    
+  </header>
+  <nav class="tabs" id="tabs">
       <button data-tab="study" class="active">▶ ฝึกท่อง</button>
       <button data-tab="list">☰ คำศัพท์</button>
       <button data-tab="history">▲ ประวัติ</button>
       <button data-tab="settings">⚙ ตั้งค่า</button>
     </nav>
-  </header>
 
   <main>
     <!-- STUDY -->
     <section id="tab-study">
-      <div class="toolbar">
-        <select id="selFilter" title="ชุดที่จะฝึก">
-          <option value="all">ทั้งหมด</option>
-          <option value="learning">ที่ยังไม่แม่น</option>
-          <option value="mastered">ที่จำได้แล้ว</option>
-        </select>
-        <select id="selDir" title="ทิศทางการ์ด">
-          <option value="jp2th">โหมดคำศัพท์ (นึกคำอ่าน+ความหมาย)</option>
-          <option value="th2jp">โหมดความหมาย (นึกคำ+เขียน)</option>
-        </select>
-        <button class="btn ghost sm" id="btnShuffle">SHUFFLE</button>
-        <button class="btn ghost sm" id="btnRestart">RESTART</button>
-        <button class="btn sm" id="btnFur" title="เปิด/ปิดฟุริงานะหน้าคำถาม (F)">ふりがな</button>
-        <div class="sizectl" title="ขนาดคำศัพท์">
-          <button class="btn ghost sm" id="btnSmaller">A−</button>
-          <span id="sizeLabel">100%</span>
-          <button class="btn ghost sm" id="btnBigger">A+</button>
+      <div class="sbar">
+        <div class="seg" id="seg">
+          <button type="button" data-dir="jp2th">อ่าน・แปล</button>
+          <button type="button" data-dir="th2jp">เขียน</button>
         </div>
+        <span class="count" id="pcount">0 / 0</span>
+        <a class="btn ghost sm n2s" href="index.html">N2</a>
+        <details class="opts" id="opts">
+          <summary class="btn ghost sm" aria-label="ตัวเลือก">⚙</summary>
+          <div class="pop">
+            <select id="selFilter" title="ชุดที่จะฝึก">
+              <option value="all">ทั้งหมด</option>
+              <option value="learning">ที่ยังไม่แม่น</option>
+              <option value="mastered">ที่จำได้แล้ว</option>
+            </select>
+            <select id="selDir" hidden><option value="jp2th"></option><option value="th2jp"></option></select>
+            <button class="btn ghost sm" id="btnShuffle">สลับลำดับ</button>
+            <button class="btn ghost sm" id="btnRestart">เริ่มใหม่</button>
+            <button class="btn sm" id="btnFur">ふりがな</button>
+            <div class="sizectl"><button class="btn ghost sm" id="btnSmaller">A−</button><span id="sizeLabel">100%</span><button class="btn ghost sm" id="btnBigger">A+</button></div>
+          </div>
+        </details>
       </div>
-
-      <div class="hud">
-        <div class="bar"><i id="pbar"></i></div>
-        <div class="hudrow"><span id="pcount">0 / 0</span><span id="msg"></span><span id="plevel"></span></div>
-      </div>
+      <div class="hud"><div class="bar"><i id="pbar"></i></div><span id="msg"></span><span id="plevel"></span></div>
 
       <div id="cardWrap">
         <div class="scene" id="scene"><div class="card" id="card">
@@ -304,35 +380,38 @@ dialog::backdrop{background:rgba(5,15,60,.7)}
         </div></div>
         <div class="writer" id="writer" hidden>
           <div class="slots" id="slots"></div>
-          <div class="pad" id="pad">
+          <div class="padbox"><div class="pad" id="pad">
             <svg id="guide" viewBox="0 0 109 109"></svg>
             <canvas id="draw" aria-label="พื้นที่เขียนคันจิ"></canvas>
-          </div>
+          </div></div>
           <div class="wmsg" id="wmsg"></div>
           <div class="wbtns">
-            <button class="btn ghost sm" id="btnUndo">ย้อนขีด</button>
+            <button class="btn ghost sm" id="btnUndo">↶ ย้อน</button>
             <button class="btn ghost sm" id="btnClear">ล้าง</button>
             <button class="btn sm" id="btnReveal">ดูเฉลย</button>
+            <button class="btn sm" id="btnReplay" hidden>▶ ดูลำดับขีด</button>
             <button class="btn ok sm" id="btnNextChar" hidden>คันจิถัดไป ▶</button>
           </div>
         </div>
-        <div class="actions2">
-          <button class="btn ghost sm" id="btnPrev">◀ PREV</button>
-          <button class="btn ghost sm" id="btnSayWord">🔊 คำ</button>
-          <button class="btn ghost sm" id="btnSayEx">🔊 ประโยค</button>
-          <button class="btn ghost sm" id="btnFlip">FLIP</button>
-          <button class="btn ghost sm" id="btnNext">NEXT ▶</button>
+        <div class="controls">
+          <div class="actions2">
+            <button class="btn ghost sm" id="btnPrev" aria-label="การ์ดก่อนหน้า">◀</button>
+            <button class="btn ghost sm" id="btnSayWord">🔊 คำ</button>
+            <button class="btn ghost sm" id="btnSayEx">🔊 ประโยค</button>
+            <button class="btn ghost sm" id="btnFlip" hidden>FLIP</button>
+            <button class="btn ghost sm" id="btnNext" aria-label="การ์ดถัดไป">▶</button>
+          </div>
+          <div class="actions">
+            <button class="btn ng big" id="btnWrong">✖ จำไม่ได้</button>
+            <button class="btn ok big" id="btnRight">✔ จำได้</button>
+          </div>
         </div>
-        <div class="actions">
-          <button class="btn ng big" id="btnWrong">✖ จำไม่ได้ (1)</button>
-          <button class="btn ok big" id="btnRight">✔ จำได้ (2)</button>
-        </div>
-        <div class="keys">Space = พลิก · ← → = เปลี่ยนการ์ด · 1 / 2 = ตอบ · S = ฟังเสียง · F = ฟุริงานะหน้าคำถาม · + / − = ขนาด</div>
+        <div class="keys">Space พลิก · ← → เปลี่ยนการ์ด · 1 จำไม่ได้ · 2 จำได้ · S ฟังเสียง</div>
       </div>
 
       <div class="empty" id="studyEmpty" hidden>
         <h3>No Cards</h3>
-        <p>ยังไม่มีการ์ดในชุดนี้ เพิ่มคำศัพท์ในแท็บ "คำศัพท์" หรือเปลี่ยนตัวกรองด้านบน</p>
+        <p>ยังไม่มีการ์ด แตะคำในประโยคตัวอย่างของแอป N2 (หลังตอบ) หรือเพิ่มเอง</p>
         <button class="btn" id="btnGoAdd">+ เพิ่มคำศัพท์</button>
       </div>
       <div class="done" id="studyDone" hidden>
@@ -560,6 +639,7 @@ function renderUser(){
   if(g&&user.photo){ const im=new Image(); im.referrerPolicy='no-referrer'; im.alt=''; im.src=user.photo; av.appendChild(im); }
   else av.textContent=(g?(user.name||user.email||'?'):'G').trim().charAt(0).toUpperCase();
   $('btnSync').hidden=!g;
+  $('btnLogout').hidden=!window.fbEnabled; av.hidden=!window.fbEnabled; $('uname').hidden=!window.fbEnabled;
   setSync(g?'☁ ONLINE':'');
 }
 
@@ -575,6 +655,7 @@ function applySettings(){
   $('setRate').value=s.rate; $('rateVal').textContent=Number(s.rate).toFixed(1)+'x';
   $('btnFur').classList.toggle('on',s.fur);
   $('selDir').value=s.dir; $('selFilter').value=s.filter;
+  document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x.dataset.dir===s.dir));
 }
 function setS(k,v){ S.settings[k]=v; applySettings(); save(); }
 
@@ -643,7 +724,7 @@ function renderStudy(){
 /* ---------- Writing (stroke by stroke) ---------- */
 const isKanji=c=>/[\u4E00-\u9FFF]/.test(c);
 const STROKES=window.KANJI_STROKES||{};
-const W={chars:[],i:0,done:0,free:false,ink:[],pts:null};
+const W={chars:[],i:0,done:0,free:false,ink:[],pts:null,anim:false};
 const cv=$('draw');
 /* เขียนเฉพาะคันจิ: คำที่ไม่มีคันจิจะไม่มีช่องเขียน */
 function writerStart(v){
@@ -656,7 +737,7 @@ function writerStart(v){
 }
 /* เปิดคันจิตัวที่ i: ถ้าผ่าน/เฉลยแล้ว แสดงค้างไว้ให้ดู */
 function openChar(i){
-  W.i=i; W.pts=null;
+  W.i=i; W.pts=null; W.anim=false;
   const x=W.chars[i], d=STROKES[x.c];
   W.free=!d; W.done=x.ok&&d?d.length:0; W.ink=x.ok&&!d?x.ink:[];
   renderWriter();
@@ -666,7 +747,8 @@ function renderWriter(){
   const d=STROKES[x.c]||[];
   $('slots').innerHTML=W.chars.map((c,i)=>'<div class="slot'+(i===W.i?' cur':'')+'" data-i="'+i+'">'+(!c.need||c.ok?esc(c.c):'？')+'</div>').join('');
   const path=p=>'<path d="'+p+'" fill="none" stroke="#0a1a4f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>';
-  $('guide').innerHTML='<path d="M54.5 0V109M0 54.5H109" stroke="#cfe6ff" stroke-dasharray="4 4"/>'+d.slice(0,W.done).map(path).join('');
+  $('guide').innerHTML='<path d="M54.5 0V109M0 54.5H109" stroke="#cfe6ff" stroke-dasharray="4 4"/>'+d.slice(0,W.done).map((p,i)=>W.anim?'<path class="anim" pathLength="1" style="animation-delay:'+(i*.65).toFixed(2)+'s" d="'+p+'" fill="none" stroke="#0a1a4f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>':path(p)).join('');
+  $('btnReplay').hidden=!(x.ok&&d.length);
   const rest=W.chars.some(c=>c.need&&!c.ok);
   $('btnNextChar').hidden=!(x.ok&&rest);
   $('btnReveal').textContent=W.free&&!x.ok?'เขียนเสร็จ':'ดูเฉลย';
@@ -721,11 +803,13 @@ $('btnReveal').onclick=()=>{
   const x=W.chars[W.i]; if(!x) return;
   if(W.free&&!x.ok){ charDone(); return; }
   /* เฉลยทุกตัว แล้วแสดงลายเส้นค้างไว้ (แตะช่องด้านบนเพื่อดูตัวอื่น) */
-  W.chars.forEach(c=>c.ok=true); openChar(W.i); showAnswer();
+  W.chars.forEach(c=>c.ok=true); openChar(W.i); replay(); showAnswer();
 };
 $('btnNextChar').onclick=()=>openChar(W.chars.findIndex(c=>c.need&&!c.ok));
-$('slots').onclick=e=>{ const el=e.target.closest('[data-i]'); if(el&&W.chars[+el.dataset.i].need) openChar(+el.dataset.i); };
-window.addEventListener('resize',paint);
+function replay(){ W.anim=true; renderWriter(); W.anim=false; }
+$('btnReplay').onclick=replay;
+$('slots').onclick=e=>{ const el=e.target.closest('[data-i]'); if(el&&W.chars[+el.dataset.i].need){ openChar(+el.dataset.i); if(W.chars[W.i].ok) replay(); } };
+new ResizeObserver(()=>paint()).observe($('pad'));
 
 function go(n){ if(n<0||n>Q.ids.length||Q.busy) return; Q.i=n; renderStudy(); }
 function flip(){
@@ -763,7 +847,8 @@ $('btnRestart').onclick=()=>buildQueue(false);
 $('btnAgain').onclick=()=>buildQueue(false);
 $('btnGoAdd').onclick=()=>{ switchTab('list'); openEditor(); };
 $('selFilter').onchange=e=>{ S.settings.filter=e.target.value; save(); buildQueue(false); };
-$('selDir').onchange=e=>{ S.settings.dir=e.target.value; save(); renderStudy(); };
+$('seg').onclick=e=>{ const d=e.target.dataset.dir; if(d&&d!==S.settings.dir){ setS('dir',d); renderStudy(); } };
+document.addEventListener('pointerdown',e=>{ if(!$('opts').contains(e.target)) $('opts').open=false; });
 $('btnFur').onclick=()=>setS('fur',!S.settings.fur);
 $('btnSmaller').onclick=()=>setS('size',clamp(S.settings.size-10,70,220));
 $('btnBigger').onclick=()=>setS('size',clamp(S.settings.size+10,70,220));
