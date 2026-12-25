@@ -531,7 +531,7 @@ lucide-react/dist/esm/lucide-react.mjs:
 <!-- หน้าจอ Login เต็มจอ (จะซ่อนอัตโนมัติเมื่อล็อกอินแล้ว) -->
 <div id="authGate" style="
   position: fixed; inset: 0; z-index: 99999;
-  display: none; align-items: center; justify-content: center;
+  display: flex; align-items: center; justify-content: center;
   background: linear-gradient(135deg, #211a32 0%, #4a248f 100%);
   color: #fff; padding: 24px; font-family: 'Noto Sans Thai', system-ui, sans-serif;
 ">
@@ -556,7 +556,7 @@ lucide-react/dist/esm/lucide-react.mjs:
     ">
       🔐 เข้าสู่ระบบด้วย Google
     </button>
-    <button id="skipLoginBtn" type="button" style="width:100%;margin-top:10px;padding:10px;border-radius:12px;border:1px solid #d5cbe8;background:transparent;color:#fff;cursor:pointer">ใช้โดยไม่ล็อกอิน</button>
+    
     <p id="authStatus" style="margin: 14px 0 0; font-size: 0.82rem; color: #f6cb8b;"></p>
   </div>
 </div>
@@ -630,7 +630,6 @@ lucide-react/dist/esm/lucide-react.mjs:
   const cfg = window.FIREBASE_CONFIG || {};
   const $ = id => document.getElementById(id);
   const gate = $("authGate"), status = $("authStatus"), syncBtn = $("fbSyncBtn");
-  $("skipLoginBtn").onclick = () => { gate.style.display = "none"; };
 
   /* ซิงก์เฉพาะข้อมูลของแอป N2 (เว็บเดียวกันมีข้อมูลแอปอื่นปนอยู่) */
   const MAIN = "nihongonomori-n2-smart-srs-v15-offline";
@@ -698,6 +697,7 @@ lucide-react/dist/esm/lucide-react.mjs:
         return B.signOut(auth);
       }
       user = u; ready = false;
+      document.documentElement.classList.toggle("authed", !!u);
       gate.style.display = u ? "none" : "flex";
       syncBtn.style.display = u ? "inline-flex" : "none";
       if (u) await trySync();
@@ -710,8 +710,9 @@ lucide-react/dist/esm/lucide-react.mjs:
       if (confirm(`บัญชี: ${user.email}\nต้องการออกจากระบบใช่ไหมครับ?`)) B.signOut(auth);
     };
   }
-  /* ไม่มี config หรือโหลด Firebase ไม่ได้ (ออฟไลน์) = ใช้ในเครื่องได้ตามปกติ */
-  if (cfg.apiKey) start().catch(e => console.warn("Firebase unavailable", e));
+  /* ต้องล็อกอินก่อนเสมอ: ไม่มี config หรือโหลดไม่ได้ = ยังล็อกอยู่ */
+  if (!cfg.apiKey) status.textContent = "ยังไม่ได้ตั้งค่า Firebase (firebase-config.js)";
+  else start().catch(e => { console.warn(e); status.textContent = "โหลด Firebase ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรช"; });
 </script>
 
 <!-- ธีม retro 8-bit (ชุดสีเดียวกับ Flashcard, ฟอนต์อ่านง่าย) -->
@@ -751,6 +752,26 @@ input,select,textarea{border:3px solid #0a1a4f!important;border-radius:0!importa
 body:has(.in-study) #fcNav{display:none}
 .fc-chips a{display:block;margin-top:4px;font-weight:800;color:#1a43b8;text-decoration:underline}
 #authGate>div{border:4px solid #5ad1ff!important;box-shadow:8px 8px 0 #040b2b!important}
+/* ต้องล็อกอินก่อนจึงเห็นแอป */
+html:not(.authed) #root,html:not(.authed) #fcNav{visibility:hidden}
+/* โทนสีอ่อน */
+:root,:root[data-theme="dark"]{--bg:#dcecff;--panel:#fff;--ink:#24365f;--muted:#5d6f99;--border:#5b74b0;--purple:#2f5fc4;--purple-deep:#3d66c4;--purple-wash:#e8f2ff;--shadow:5px 5px 0 #a9c1ea}
+body{background-color:#dcecff;background-image:linear-gradient(rgba(79,134,247,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(79,134,247,.1) 1px,transparent 1px)}
+.panel,.study-panel,.hero,.metric,.progress-panel,.level-panel,.actions-panel,.page-panel,.dialog,.login-panel,.art-card{border:3px solid #5b74b0!important;box-shadow:5px 5px 0 #a9c1ea!important}
+.panel,.study-panel,.metric,.progress-panel,.level-panel,.actions-panel,.page-panel,.dialog,.login-panel{background:#fff;color:#24365f}
+.hero{background:#bcdcff!important;color:#24365f}
+.hero h1,.hero h2,.hero p{color:#24365f!important}
+.button,.hero-button,.answer,.icon-button,.phrase-tile,.rail nav button,.segmented button{border-color:#5b74b0!important;box-shadow:3px 3px 0 #a9c1ea}
+.button.primary{background:#4f86f7!important}
+.rail,.topbar{background:#fff!important;border-color:#5b74b0!important;color:#24365f}
+.rail .brand small,.topbar p,.topbar small,.topbar h1,.study-top,.rail .brand{color:#24365f}
+#fcNav{border-color:#5b74b0;box-shadow:3px 3px 0 #a9c1ea!important}
+#fbSyncBtn{background:#4f86f7!important;border-color:#5b74b0!important;box-shadow:3px 3px 0 #a9c1ea!important}
+#authGate{background:#dcecff!important;color:#24365f!important}
+#authGate>div{background:#fff!important;border-color:#5b74b0!important;box-shadow:6px 6px 0 #a9c1ea!important}
+#authGate p{color:#5d6f99!important}
+#authStatus{color:#b4531a!important}
+#googleLoginBtn{border:3px solid #5b74b0!important;background:#4f86f7!important;color:#fff!important}
 </style>
 </body>
 

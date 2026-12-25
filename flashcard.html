@@ -297,6 +297,17 @@ body.writing .mean{font-size:1.1rem}
   .slot{width:32px;height:32px;font-size:1.1rem}
   nav.tabs button{padding:3px 2px}
 }
+/* ---------- โทนสีอ่อน ---------- */
+:root{--bg:#dcecff;--bg2:#fff;--panel:#fff;--panel2:#e8f2ff;--ink:#24365f;--muted:#5d6f99;
+  --pri:#4f86f7;--pri-d:#2f5fc4;--acc:#a8dcff;--ok:#2eab70;--ng:#e86775;--line:#5b74b0}
+body{background-image:linear-gradient(rgba(79,134,247,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(79,134,247,.1) 1px,transparent 1px)}
+.panel,.stat,.vitem,.empty,.done,.login-card{box-shadow:5px 5px 0 #a9c1ea}
+.btn{box-shadow:3px 3px 0 #a9c1ea}
+#boot,.brand,.user,.hud,.keys,.lcount,.count{color:var(--ink)}
+.brand b,.sync{color:var(--pri-d)}
+.hud{border-color:var(--line)}
+header.top,nav.tabs{border-color:var(--line)}
+.hud .bar{background:#cfe3ff;border-color:var(--line)}
 </style>
 </head>
 <body>
@@ -317,8 +328,7 @@ body.writing .mean{font-size:1.1rem}
     <h1>Nihongo<br>Flashcard</h1>
     <p class="sub">แฟลชการ์ดคำศัพท์ญี่ปุ่น พร้อมฟุริงานะและเสียงอ่าน</p>
     <button class="btn big" id="btnGoogle"><span class="google-g">G</span>LOGIN WITH GOOGLE</button>
-    <button class="btn ghost big" id="btnGuest">GUEST</button>
-    <div class="note">ล็อกอินด้วย Google เพื่อซิงก์คำศัพท์และประวัติข้ามอุปกรณ์ · โหมด Guest เก็บข้อมูลในเบราว์เซอร์เครื่องนี้เท่านั้น</div>
+    <div class="note">ต้องล็อกอินด้วย Google ก่อนใช้งาน</div>
   </div>
 </section>
 
@@ -997,12 +1007,6 @@ function loadLocal(){
   S=normalize({});
   return false;
 }
-function enterGuest(){
-  mode='guest'; user=null; KEY='nf_data_guest';
-  localStorage.setItem('nf_mode','guest');
-  if(!loadLocal()) save();
-  enterApp(); drainInbox();
-}
 async function enterGoogle(u){
   mode='google'; user=u; KEY='nf_data_'+u.uid;
   localStorage.setItem('nf_mode','google');
@@ -1064,9 +1068,8 @@ window.addEventListener('fb-auth',e=>{
   authReady=true;
   const d=e.detail;
   if(d){ enterGoogle(d); return; }
-  if(mode==='guest') return;           // กำลังใช้ Guest อยู่
   mode=null; user=null;
-  if(localStorage.getItem('nf_mode')==='guest'||!window.fbEnabled) enterGuest(); else show('login');
+  show('login');
 });
 window.addEventListener('fb-sync',e=>{
   const m={pending:'☁ ...',saving:'☁ SAVING',saved:'☁ SAVED',error:'☁ ERROR'};
@@ -1078,8 +1081,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&mode==='google'&&cloudPending&&window.fbPushNow) window.fbPushNow();
 });
 
-$('btnGoogle').onclick=()=>{ if(window.fbLogin) window.fbLogin(); else toast('Firebase ยังไม่พร้อม ลองรีเฟรชหน้าเว็บ'); };
-$('btnGuest').onclick=()=>enterGuest();
+$('btnGoogle').onclick=()=>{ if(window.fbLogin) window.fbLogin(); else toast(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey?'Firebase ยังไม่พร้อม ลองรีเฟรชหน้าเว็บ':'ยังไม่ได้ตั้งค่า Firebase (firebase-config.js)'); };
 $('btnSync').onclick=()=>syncOnLogin();
 $('btnLogout').onclick=async()=>{
   if(!window.fbEnabled){ toast('ยังไม่ได้ตั้งค่า Firebase'); return; }
@@ -1103,7 +1105,7 @@ $('q').value='';
   const fire=(n,d)=>window.dispatchEvent(new CustomEvent(n,{detail:d}));
   if(typeof firebase==='undefined'){
     fire('fb-auth',null);
-    fire('fb-error','โหลด Firebase SDK ไม่สำเร็จ (ใช้ Guest ได้ตามปกติ)');
+    fire('fb-error','โหลด Firebase SDK ไม่สำเร็จ (ตรวจอินเทอร์เน็ตแล้วรีเฟรช)');
     return;
   }
   const cfg=window.FIREBASE_CONFIG||{};
