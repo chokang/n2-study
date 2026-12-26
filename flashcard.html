@@ -214,6 +214,10 @@ dialog::backdrop{background:rgba(5,15,60,.7)}
   box-shadow:4px 4px 0 var(--line);padding:8px 16px;opacity:0;pointer-events:none;z-index:99;font-weight:700;max-width:90%
 }
 #toast.show{opacity:1}
+#toast.show button{pointer-events:auto;margin-left:6px}
+#toast:has(button){top:96px;bottom:auto;width:max-content;max-width:92%;display:flex;align-items:center;gap:8px}
+#toast:has(button):not(.show){visibility:hidden}
+.rcount{font-weight:800;white-space:nowrap}
 
 @media (max-width:640px){
   .btn.big{font-family:var(--ui);line-height:1.5;font-weight:800;font-size:1rem}
@@ -308,6 +312,7 @@ body{background-image:linear-gradient(rgba(79,134,247,.1) 1px,transparent 1px),l
 .hud{border-color:var(--line)}
 header.top,nav.tabs{border-color:var(--line)}
 .hud .bar{background:#cfe3ff;border-color:var(--line)}
+@media (max-width:480px){header.top .brand{font-size:.85rem;letter-spacing:0}header.top .btn{white-space:nowrap;font-size:.72rem;padding:4px 7px}}
 </style>
 </head>
 <body>
@@ -470,6 +475,10 @@ header.top,nav.tabs{border-color:var(--line)}
         <div class="row"><span id="voiceInfo" class="hint"></span><button class="btn ghost sm" id="btnTestVoice">🔊 ทดสอบเสียง</button></div>
       </div>
       <div class="panel">
+        <h3>การจำคำศัพท์</h3>
+        <div class="row"><span>ลบคำอัตโนมัติเมื่อกด "จำได้" ครบ (ครั้ง)<small>ใส่ 0 = ไม่ลบ · นับสะสม ทั้งสองโหมดรวมกัน</small></span><input type="number" id="setDelAt" min="0" max="999" step="1" inputmode="numeric" style="width:5.5em;text-align:center"></div>
+      </div>
+      <div class="panel">
         <h3>สำรอง / นำเข้าข้อมูล (JSON)</h3>
         <div class="btnrow">
           <button class="btn" id="btnExport">⬇ ส่งออก JSON</button>
@@ -562,7 +571,7 @@ const SAMPLES=[
 
 /* ---------- State ---------- */
 const newId=()=>'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const defSettings=()=>({fur:false,furA:true,read:true,size:100,auto:false,sfx:true,rate:1,dir:'jp2th',filter:'all'});
+const defSettings=()=>({fur:false,furA:true,read:true,size:100,auto:false,sfx:true,rate:1,dir:'jp2th',filter:'all',delAt:10});
 function normVocab(v){
   if(!v||!v.word||!v.meaning) return null;
   return {id:v.id||newId(),word:String(v.word),reading:String(v.reading||''),meaning:String(v.meaning),
@@ -580,18 +589,13 @@ function normalize(o){
 }
 const samplesToVocab=list=>list.map(a=>normVocab({word:a[0],reading:a[1],meaning:a[2],example:a[3]}));
 
-let S=null, KEY=null, mode=null, user=null, currentTab='study', cloudPending=false, authReady=false, cloudReady=false;
+let S=null, KEY=null, mode=null, user=null, currentTab='study', authReady=false, cloudReady=false, sync=null;
 const byId=id=>S.vocab.find(v=>v.id===id);
 
-function persistLocal(){
-  try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){ toast('บันทึกในเครื่องไม่สำเร็จ'); }
-}
 function save(){
   S.updatedAt=Date.now();
-  persistLocal();
-  if(mode==='google'&&cloudReady&&window.fbScheduleSave) window.fbScheduleSave();
+  if(sync) sync.markDirty();
 }
-window.nfGetPayload=()=>({json:JSON.stringify(S),updatedAt:S.updatedAt});
 
 /* ---------- Toast / Sync label ---------- */
 let toastT;
@@ -621,7 +625,7 @@ let voices=[];
 function loadVoices(){
   if(!('speechSynthesis' in window)){ $('voiceInfo').textContent='เบราว์เซอร์นี้ไม่รองรับเสียงอ่าน'; return; }
   voices=(speechSynthesis.getVoices()||[]).filter(v=>/^ja/i.test(v.lang));
-  const sel=$('setVoice'), saved=localStorage.getItem('nf_voice')||'';
+  const sel=$('setVoice'), saved=(S&&S.settings.voice)||'';
   sel.innerHTML='<option value="">อัตโนมัติ</option>'+voices.map(v=>'<option value="'+esc(v.voiceURI)+'">'+esc(v.name)+'</option>').join('');
   sel.value=saved;
   $('voiceInfo').textContent=voices.length?'พบเสียงญี่ปุ่น '+voices.length+' เสียง':'ไม่พบเสียงภาษาญี่ปุ่นในเครื่องนี้ (ลองติดตั้ง Japanese voice ในระบบ)';
@@ -631,7 +635,7 @@ function speak(text){
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text);
   u.lang='ja-JP'; u.rate=S?S.settings.rate:1;
-  const v=voices.find(x=>x.voiceURI===localStorage.getItem('nf_voice'));
+  const v=voices.find(x=>x.voiceURI===(S&&S.settings.voice));
   if(v) u.voice=v;
   speechSynthesis.speak(u);
 }
@@ -648,11 +652,13 @@ function renderUser(){
   const av=$('avatar'); av.innerHTML='';
   if(g&&user.photo){ const im=new Image(); im.referrerPolicy='no-referrer'; im.alt=''; im.src=user.photo; av.appendChild(im); }
   else av.textContent=(g?(user.name||user.email||'?'):'G').trim().charAt(0).toUpperCase();
-  $('btnSync').hidden=!g;
+  $('btnSync').hidden=true;
   $('btnLogout').hidden=!window.fbEnabled; av.hidden=!window.fbEnabled; $('uname').hidden=!window.fbEnabled;
   setSync(g?'☁ ONLINE':'');
 }
 
+const delAt=()=>clamp(Math.floor(+S.settings.delAt)||0,0,999);
+const rcount=v=>delAt()?'✔ '+v.right+'/'+delAt():'';
 function applySettings(){
   const s=S.settings,b=document.body;
   b.classList.toggle('hide-fur-q',!s.fur);
@@ -661,7 +667,7 @@ function applySettings(){
   document.documentElement.style.setProperty('--vs',s.size/100);
   $('sizeLabel').textContent=s.size+'%'; $('sizeVal').textContent=s.size+'%'; $('setSize').value=s.size;
   $('setFur').checked=s.fur; $('setFurA').checked=s.furA; $('setRead').checked=s.read;
-  $('setAuto').checked=s.auto; $('setSfx').checked=s.sfx;
+  $('setAuto').checked=s.auto; $('setSfx').checked=s.sfx; $('setDelAt').value=delAt();
   $('setRate').value=s.rate; $('rateVal').textContent=Number(s.rate).toFixed(1)+'x';
   $('btnFur').classList.toggle('on',s.fur);
   $('selDir').value=s.dir; $('selFilter').value=s.filter;
@@ -695,7 +701,7 @@ function buildQueue(shuffle){
   const f=S.settings.filter;
   let list=S.vocab.filter(v=>f==='all'||(f==='learning'?v.level<4:v.level>=4));
   if(shuffle) list=shuffleArr(list);
-  Q.ids=list.map(v=>v.id); Q.i=0; Q.ok=0; Q.ng=0; Q.busy=false; Q.dirty=false;
+  Q.ids=list.map(v=>v.id); Q.i=0; Q.removed=0; Q.ok=0; Q.ng=0; Q.busy=false; Q.dirty=false;
   renderStudy();
 }
 
@@ -711,15 +717,15 @@ function fillFaces(){
 }
 
 function renderStudy(){
-  const n=Q.ids.length, empty=n===0, done=!empty&&Q.i>=n;
+  const n=Q.ids.length, total=n+(Q.removed||0), empty=total===0, done=!empty&&Q.i>=n;
   $('studyEmpty').hidden=!empty; $('studyDone').hidden=!done; $('cardWrap').hidden=empty||done;
   const answered=Q.ok+Q.ng;
-  $('pbar').style.width=(n?Math.min(100,answered/n*100):0)+'%';
+  $('pbar').style.width=(total?Math.min(100,answered/total*100):0)+'%';
   $('pcount').textContent=(n?Math.min(Q.i+1,n):0)+' / '+n;
-  if(done){ $('doneSummary').textContent='จำได้ '+Q.ok+' · จำไม่ได้ '+Q.ng+' (จาก '+n+' ใบ)'; $('plevel').innerHTML=''; return; }
+  if(done){ $('doneSummary').textContent='จำได้ '+Q.ok+' · จำไม่ได้ '+Q.ng+' (จาก '+total+' ใบ)'+(Q.removed?' · ลบคำที่จำครบแล้ว '+Q.removed+' คำ':''); $('plevel').innerHTML=''; return; }
   if(empty){ $('plevel').innerHTML=''; return; }
   const v=cur();
-  $('plevel').innerHTML='<span class="level">'+[1,2,3,4,5].map(k=>'<i class="'+(v.level>=k?'on':'')+'"></i>').join('')+'</span>';
+  $('plevel').innerHTML='<span class="level">'+[1,2,3,4,5].map(k=>'<i class="'+(v.level>=k?'on':'')+'"></i>').join('')+'</span>'+(delAt()?' <small class="rcount">'+rcount(v)+'</small>':'');
   const t=++Q.token, was=card.classList.contains('flipped');
   card.classList.remove('flipped');
   const fill=()=>{
@@ -830,18 +836,40 @@ function flip(){
 function answer(ok){
   const v=cur(); if(!v||Q.busy) return;
   Q.busy=true;
+  const before=Object.assign({},v);
   v.seen++; v.last=Date.now();
   if(ok){ v.right++; v.level=Math.min(5,v.level+1); Q.ok++; } else { v.wrong++; v.level=Math.max(0,v.level-1); Q.ng++; }
   S.history.push({t:v.last,id:v.id,w:v.word,ok:ok});
   if(S.history.length>500) S.history.splice(0,S.history.length-500);
+  const gone=ok&&delAt()>0&&v.right>=delAt(), at=S.vocab.indexOf(v), stamp=v.last;
+  if(gone) S.vocab.splice(at,1);
   save();
   card.classList.add(ok?'flash-ok':'flash-ng'); sfx(ok?'ok':'ng');
-  $('msg').textContent=ok?'GOOD! LV '+v.level:'TRY AGAIN';
+  $('msg').textContent=gone?'MASTERED!':ok?'GOOD! LV '+v.level:'TRY AGAIN';
   setTimeout(()=>{
     card.classList.remove('flash-ok','flash-ng'); Q.busy=false; $('msg').textContent='';
-    go(Q.i+1);
+    if(gone&&Q.ids[Q.i]===v.id){
+      Q.ids.splice(Q.i,1); Q.removed++; renderStudy();
+      offerUndo(before,at,stamp);
+    }else go(Q.i+1);
     if(Q.i>=Q.ids.length) sfx('clear');
   },450);
+}
+
+/* เผื่อกดพลาด: เอาคำที่เพิ่งถูกลบกลับมาได้ภายใน 6 วินาที */
+function offerUndo(word,at,stamp){
+  const el=$('toast'), b=document.createElement('button');
+  toast('จำครบแล้ว ลบ "'+word.word+'" ');
+  b.type='button'; b.className='btn ghost sm'; b.textContent='เลิกทำ';
+  b.onclick=()=>{
+    el.classList.remove('show');
+    if(byId(word.id)) return;
+    S.vocab.splice(Math.min(at,S.vocab.length),0,word);
+    S.history=S.history.filter(h=>!(h.t===stamp&&h.id===word.id));
+    if(Q.removed>0){ Q.removed--; Q.ok=Math.max(0,Q.ok-1); Q.ids.splice(Q.i,0,word.id); }
+    save(); renderStudy(); toast('เอา "'+word.word+'" กลับมาแล้ว');
+  };
+  el.appendChild(b); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),6000);
 }
 
 card.addEventListener('click',flip);
@@ -886,7 +914,7 @@ function renderList(){
   $('lcount').textContent=list.length+' / '+S.vocab.length+' WORDS';
   $('vlist').innerHTML=list.length?list.map(v=>
     '<div class="vitem"><div>'+
-      '<div class="w">'+wordHTML(v)+'<span class="pill">LV '+v.level+'</span></div>'+
+      '<div class="w">'+wordHTML(v)+'<span class="pill">LV '+v.level+'</span>'+(delAt()?'<span class="pill">'+rcount(v)+'</span>':'')+'</div>'+
       readingLine(v)+'<div class="m">'+esc(v.meaning)+'</div>'+exampleHTML(v)+
     '</div><div class="btns">'+
       '<button class="btn ghost sm" data-act="say" data-id="'+v.id+'">🔊</button>'+
@@ -957,9 +985,10 @@ $('setFurA').onchange=e=>setS('furA',e.target.checked);
 $('setRead').onchange=e=>setS('read',e.target.checked);
 $('setAuto').onchange=e=>setS('auto',e.target.checked);
 $('setSfx').onchange=e=>setS('sfx',e.target.checked);
+$('setDelAt').onchange=e=>{ setS('delAt',clamp(Math.floor(+e.target.value)||0,0,999)); Q.dirty=true; toast(delAt()?'จะลบเมื่อจำได้ครบ '+delAt()+' ครั้ง':'ปิดการลบอัตโนมัติ'); };
 $('setSize').oninput=e=>setS('size',+e.target.value);
 $('setRate').oninput=e=>setS('rate',+e.target.value);
-$('setVoice').onchange=e=>localStorage.setItem('nf_voice',e.target.value);
+$('setVoice').onchange=e=>{ S.settings.voice=e.target.value; save(); };
 $('btnTestVoice').onclick=()=>speak('日本語を勉強しています。');
 
 $('btnExport').onclick=()=>{
@@ -1001,68 +1030,70 @@ $('btnReset').onclick=()=>{
 };
 
 /* ---------- Auth / Boot ---------- */
-function loadLocal(){
-  let raw=null; try{ raw=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
-  if(raw){ S=normalize(raw); return true; }
+/* ข้อมูลที่แอปรุ่นเก่าเก็บไว้ในเครื่อง */
+const readLocal=k=>{ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
+function dropLocal(){ ['nf_data_'+user.uid,'nf_data_guest','nf_mode','nf_voice'].forEach(k=>localStorage.removeItem(k)); }
+const bootText=t=>{ $('boot').textContent=t; };
+
+function enterGoogle(u){
+  if(sync) return;
+  mode='google'; user=u; cloudReady=false;
   S=normalize({});
-  return false;
-}
-async function enterGoogle(u){
-  mode='google'; user=u; KEY='nf_data_'+u.uid;
-  localStorage.setItem('nf_mode','google');
-  cloudReady=false; loadLocal(); enterApp();
-  await syncOnLogin();
-}
-async function syncOnLogin(){
-  if(mode!=='google'||!window.fbLoad) return;
-  setSync('☁ SYNC...');
-  try{
-    const cloud=await window.fbLoad();
-    const cts=cloud?Number(cloud.updatedAt)||0:0;
-    cloudReady=true;
-    if(cloud&&(!S.updatedAt||cts>S.updatedAt)){
-      S=normalize(JSON.parse(cloud.json)); S.updatedAt=cts; persistLocal();
-      Q.dirty=true; applySettings(); switchTab(currentTab);
-      toast('โหลดข้อมูลจากคลาวด์แล้ว');
-    }else if(!cloud){
-      if(!S.updatedAt){
-        const g=localStorage.getItem('nf_data_guest');
-        if(g&&confirm('พบข้อมูลในเครื่องนี้ (ก่อนล็อกอิน)\nOK = นำมาใช้กับบัญชี Google')){
-          try{ S=normalize(JSON.parse(g)); }catch(e){}
-          Q.dirty=true; applySettings(); switchTab(currentTab);
-        }
+  show('boot'); bootText('กำลังโหลดข้อมูลจาก Firebase...');
+  sync=window.fbOpen(u.uid,{
+    collect:()=>JSON.stringify(S),
+    status:s=>setSync(s==='saving'?'☁ SAVING':s==='error'?'☁ ยังไม่บันทึก':'☁ SAVED'),
+    first:async text=>{
+      let upload=false;
+      if(text!==null) S=normalize(JSON.parse(text));
+      else{
+        let old=readLocal('nf_data_'+u.uid);
+        const g=readLocal('nf_data_guest');
+        if(!old&&g&&confirm('พบข้อมูลเก่าในเครื่องนี้ (ก่อนล็อกอิน)\nOK = อัปขึ้น Firebase')) old=g;
+        if(old){ S=normalize(old); upload=true; }
       }
-      save();
-    }else if(S.updatedAt>cts&&window.fbPushNow) await window.fbPushNow();
-    setSync('☁ SYNCED');
-    await drainInbox();
-  }catch(err){ console.warn('sync failed',err); setSync('☁ OFFLINE'); toast('ซิงก์ไม่สำเร็จ ใช้ข้อมูลในเครื่องไปก่อน'); }
+      if(!S.settings.voice&&localStorage.getItem('nf_voice')) S.settings.voice=localStorage.getItem('nf_voice');
+      cloudReady=true; Q.dirty=true; enterApp();
+      if(upload){ save(); if(await sync.settle()) dropLocal(); }
+      else dropLocal();
+      window.fbWatchInbox(()=>drainInbox());
+      drainInbox();
+    },
+    apply:(text,lost)=>{
+      S=normalize(text?JSON.parse(text):{});
+      Q.dirty=true; applySettings(); switchTab(currentTab);
+      toast(lost?'ใช้ข้อมูลล่าสุดจาก Firebase (การแก้ล่าสุดในเครื่องนี้ไม่ได้บันทึก)':'อัปเดตจากอีกเครื่องแล้ว');
+    },
+    fail:e=>{ show('boot'); bootText('โหลดข้อมูลจาก Firebase ไม่ได้: '+(e.code||e.message)); }
+  });
 }
 
 /* ---------- คำที่ส่งมาจากแอป N2 ---------- */
-let draining=false;
+let draining=false, drainAgain=false, inboxBusy=false;
+window.__unsaved=()=>inboxBusy||!!(sync&&sync.pending());
 async function drainInbox(){
-  if(!S||draining||(mode==='google'&&!cloudReady)) return;
+  if(!S||!cloudReady) return;
+  if(draining){ drainAgain=true; return; }
   draining=true;
   try{
-    let local=[]; try{ local=JSON.parse(localStorage.getItem('nf_inbox'))||[]; }catch(e){}
-    const cloud=mode==='google'&&window.fbInbox?await window.fbInbox():[];
+    const old=readLocal('nf_inbox')||[];
+    const cloud=await window.fbInbox();
+    const conflicts=sync.conflicts;
     let add=0;
-    local.concat(cloud.map(x=>x.data)).forEach(item=>{
+    old.concat(cloud.map(x=>x.data)).forEach(item=>{
       const v=normVocab(item); if(!v) return;
       v.id=newId();
       if(!S.vocab.some(x=>x.word===v.word&&x.reading===v.reading)){ S.vocab.unshift(v); add++; }
     });
     if(add){ Q.dirty=true; save(); if(currentTab==='study') buildQueue(false); else if(currentTab==='list') renderList(); toast('เพิ่มจาก N2 '+add+' คำ'); }
-    /* ลบออกจากกล่องรับหลังบันทึกสำเร็จเท่านั้น */
-    if(mode==='google'&&add&&!(await window.fbPushNow())) return;
+    /* ลบออกจากกล่องรับหลังบันทึกขึ้น Firebase สำเร็จเท่านั้น */
+    if(!(await sync.settle())) return;
+    if(sync.conflicts!==conflicts){ drainAgain=true; return; }
     localStorage.removeItem('nf_inbox');
     if(cloud.length) await window.fbClearInbox(cloud.map(x=>x.id));
   }catch(e){ console.warn('inbox',e); }
-  finally{ draining=false; }
+  finally{ draining=false; if(drainAgain){ drainAgain=false; setTimeout(drainInbox,200); } }
 }
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden) drainInbox(); });
-window.addEventListener('storage',e=>{ if(e.key==='nf_inbox'&&e.newValue) drainInbox(); });
 
 window.addEventListener('fb-auth',e=>{
   authReady=true;
@@ -1071,32 +1102,108 @@ window.addEventListener('fb-auth',e=>{
   mode=null; user=null;
   show('login');
 });
-window.addEventListener('fb-sync',e=>{
-  const m={pending:'☁ ...',saving:'☁ SAVING',saved:'☁ SAVED',error:'☁ ERROR'};
-  cloudPending=e.detail==='pending';
-  if(mode==='google') setSync(m[e.detail]||'');
-});
 window.addEventListener('fb-error',e=>toast(e.detail));
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&mode==='google'&&cloudPending&&window.fbPushNow) window.fbPushNow();
-});
-
 $('btnGoogle').onclick=()=>{ if(window.fbLogin) window.fbLogin(); else toast(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey?'Firebase ยังไม่พร้อม ลองรีเฟรชหน้าเว็บ':'ยังไม่ได้ตั้งค่า Firebase (firebase-config.js)'); };
-$('btnSync').onclick=()=>syncOnLogin();
 $('btnLogout').onclick=async()=>{
-  if(!window.fbEnabled){ toast('ยังไม่ได้ตั้งค่า Firebase'); return; }
   if(!confirm('ออกจากระบบ?')) return;
-  const wasGoogle=mode==='google';
-  mode=null; user=null; S=null;
-  localStorage.removeItem('nf_mode');
-  if(wasGoogle&&window.fbLogout){ try{ await window.fbLogout(); }catch(e){} }
-  show('login');
+  if(sync&&!(await sync.settle())&&!confirm('ยังบันทึกไม่เสร็จ ออกจากระบบแล้วข้อมูลล่าสุดจะหาย ออกต่อไหม?')) return;
+  if(window.fbLogout){ try{ await window.fbLogout(); }catch(e){} }
+  location.reload();
 };
 
 // ถ้า Firebase ไม่ตอบใน 6 วินาที ให้เข้าหน้า login (หรือ Guest) ไปก่อน
 setTimeout(()=>{ if(!authReady) window.dispatchEvent(new CustomEvent('fb-auth',{detail:null})); },6000);
 $('q').value='';
 })();
+</script>
+
+<script>
+/* ---------- CloudDoc: Firebase คือข้อมูลจริงที่เดียว (ไม่เก็บลงเครื่อง) ---------- */
+window.CloudDoc=function(o){
+  const me=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const stamp=d=>d?(d.rev||0)+':'+(d.updatedAt||0):'none';
+  const stream=async(bytes,T)=>new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new T('gzip'))).arrayBuffer());
+  const pack=async text=>window.CompressionStream?{z:o.toBytes(await stream(new TextEncoder().encode(text),CompressionStream))}:{j:text};
+  const unpack=async d=>!d?null:d.z?new TextDecoder().decode(await stream(d.z.toUint8Array(),DecompressionStream)):d.j!==undefined?d.j:o.legacy(d);
+  let base='none', loaded=false, dirty=false, saving=false, ver=0, seen=0, timer=null, failed=false, queue=Promise.resolve();
+  const api={conflicts:0};
+
+  const bar=document.createElement('div');
+  bar.id='netBar'; bar.setAttribute('role','status');
+  bar.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:100000;padding:8px 12px;background:#ffe14d;color:#24365f;border:3px solid #24365f;font:700 .9rem "Noto Sans Thai",system-ui,sans-serif;text-align:center;display:none';
+  document.body.appendChild(bar);
+  function status(s){
+    const off=navigator.onLine===false, unsaved=dirty||saving;
+    bar.style.display=(off||failed)?'block':'none';
+    bar.textContent=off?(unsaved?'ไม่มีอินเทอร์เน็ต: ยังไม่ได้บันทึก อย่าเพิ่งปิดหน้านี้':'ไม่มีอินเทอร์เน็ต'):'ยังบันทึกลง Firebase ไม่ได้ กำลังลองใหม่ อย่าเพิ่งปิดหน้านี้';
+    o.status(failed||(off&&unsaved)?'error':s||(unsaved?'saving':'saved'));
+  }
+  const schedule=ms=>{ clearTimeout(timer); timer=setTimeout(flush,ms); };
+
+  async function adopt(data,lost){
+    seen++; base=stamp(data);
+    if(lost) api.conflicts++;
+    await o.apply(await unpack(data),lost);
+  }
+  async function flush(){
+    if(!loaded||saving||!dirty) return;
+    saving=true; status('saving');
+    const v=ver, s0=seen;
+    try{
+      const body=await pack(o.collect());
+      let other, mine;
+      await o.transact(cur=>{
+        other=undefined;
+        if(stamp(cur)!==base&&!(cur&&cur.by===me)){ other=cur; return null; }   // มีเครื่องอื่นบันทึกใหม่กว่า: ห้ามเขียนทับ
+        const next=Object.assign({rev:((cur&&cur.rev)||0)+1,updatedAt:Date.now(),by:me},body);
+        mine=stamp(next); return next;
+      });
+      failed=false;
+      if(other!==undefined){ dirty=false; await adopt(other,true); }
+      else{ if(seen===s0) base=mine; if(ver===v) dirty=false; }
+      saving=false;
+      if(dirty) schedule(0); else status('saved');
+    }catch(e){ console.warn('save failed',e); saving=false; failed=true; status('error'); schedule(4000); }
+  }
+  /* เรียกเฉพาะข้อมูลที่ยืนยันจากเซิร์ฟเวอร์แล้ว */
+  api.remote=data=>{
+    queue=queue.then(async()=>{
+      if(!loaded){
+        base=stamp(data);
+        const text=await unpack(data);
+        loaded=true; await o.first(text); status(); return;
+      }
+      if((data&&data.by===me)||stamp(data)===base) return;
+      const lost=dirty; dirty=false; failed=false;
+      await adopt(data,lost); status();
+    }).catch(e=>{ console.warn('load failed',e); failed=true; status('error'); });
+  };
+  api.markDirty=()=>{ if(!loaded) return; dirty=true; ver++; status('saving'); schedule(80); };
+  api.pending=()=>dirty||saving;
+  api.settle=async(ms=8000)=>{
+    const end=Date.now()+ms;
+    while(dirty||saving){
+      if(Date.now()>end) return false;
+      if(!saving) await flush();
+      await new Promise(r=>setTimeout(r,50));
+    }
+    return true;
+  };
+  addEventListener('online',()=>{ status(); if(dirty) schedule(0); });
+  addEventListener('offline',()=>status());
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden&&dirty) schedule(0); });
+  return api;
+};
+/* ยังบันทึกไม่เสร็จ: รอก่อนเปลี่ยนหน้า และเตือนก่อนปิด */
+addEventListener('beforeunload',e=>{ if(window.__unsaved&&window.__unsaved()){ e.preventDefault(); e.returnValue=''; } });
+document.addEventListener('click',async e=>{
+  const a=e.target.closest&&e.target.closest('a[href="flashcard.html"],a[href="index.html"]');
+  if(!a||!(window.__unsaved&&window.__unsaved())) return;
+  e.preventDefault();
+  const end=Date.now()+8000;
+  while(window.__unsaved()&&Date.now()<end) await new Promise(r=>setTimeout(r,100));
+  location.href=a.href;
+},true);
 </script>
 
 <!-- ================= FIREBASE GLUE ================= -->
@@ -1113,19 +1220,7 @@ $('q').value='';
   window.fbEnabled=true;
   firebase.initializeApp(cfg);
   const auth=firebase.auth(), db=firebase.firestore();
-  let user=null, timer=null;
-  const ref=()=>user?db.collection('users').doc(user.uid).collection('data').doc('main'):null;
-
-  async function push(){
-    const r=ref(); if(!r||!window.nfGetPayload) return;
-    fire('fb-sync','saving');
-    try{
-      const p=window.nfGetPayload();
-      await r.set({json:p.json,updatedAt:p.updatedAt});
-      fire('fb-sync','saved'); return true;
-    }catch(e){ console.warn('push failed',e); fire('fb-sync','error'); return false; }
-  }
-  async function flush(){ if(timer){ clearTimeout(timer); timer=null; await push(); } }
+  let user=null, stops=[];
 
   window.fbLogin=async function(){
     const p=new firebase.auth.GoogleAuthProvider();
@@ -1139,23 +1234,29 @@ $('q').value='';
       }
     }
   };
-  window.fbLogout=async function(){ await flush(); await auth.signOut(); };
-  window.fbScheduleSave=function(){
-    if(!user) return;
-    fire('fb-sync','pending');
-    clearTimeout(timer);
-    timer=setTimeout(function(){ timer=null; push(); },1500);
-  };
-  window.fbPushNow=function(){ clearTimeout(timer); timer=null; return push(); };
-  window.fbLoad=async function(){
-    const r=ref(); if(!r) return null;
-    const s=await r.get();
-    return s.exists?s.data():null;
+  window.fbLogout=async function(){ stops.forEach(s=>s()); stops=[]; await auth.signOut(); };
+  window.fbOpen=function(uid,h){
+    const ref=db.collection('users').doc(uid).collection('data').doc('main');
+    const sync=window.CloudDoc(Object.assign({
+      toBytes:u=>firebase.firestore.Blob.fromUint8Array(u),
+      legacy:d=>d.json!==undefined?d.json:null,
+      transact:fn=>db.runTransaction(async t=>{
+        const s=await t.get(ref);
+        const next=fn(s.exists?s.data():null);
+        if(next) t.set(ref,next);
+      })
+    },h));
+    stops.push(ref.onSnapshot({includeMetadataChanges:true},snap=>{
+      if(snap.metadata.fromCache||snap.metadata.hasPendingWrites) return;
+      sync.remote(snap.exists?snap.data():null);
+    },e=>{ console.warn(e); h.fail(e); }));
+    return sync;
   };
 
   const inbox=()=>db.collection('users').doc(user.uid).collection('inbox');
   window.fbInbox=async()=>(await inbox().get()).docs.map(d=>({id:d.id,data:d.data()}));
   window.fbClearInbox=ids=>Promise.all(ids.map(id=>inbox().doc(id).delete()));
+  window.fbWatchInbox=cb=>stops.push(inbox().onSnapshot(s=>{ if(!s.metadata.fromCache&&!s.empty) cb(); },e=>console.warn(e)));
 
   auth.onAuthStateChanged(function(u){
     const ok=window.ALLOWED_EMAIL;
